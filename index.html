@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Moon Colony · find your bunk</title>
+  <meta name="description" content="A colony on the moon, built by its followers. Comment to move in. Share to send oxygen.">
+  <meta name="theme-color" content="#04050d">
+  <meta property="og:title" content="Moon Colony">
+  <meta property="og:description" content="A colony on the moon, built by its followers. Find your bunk.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%2304050d'/%3E%3Crect x='4' y='3' width='8' height='10' fill='%23b6c0d3'/%3E%3Crect x='3' y='5' width='10' height='6' fill='%23b6c0d3'/%3E%3Crect x='5' y='5' width='2' height='2' fill='%237f8aa2'/%3E%3Crect x='9' y='8' width='2' height='2' fill='%237f8aa2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <section id="stage">
+      <canvas id="world" aria-label="The colony, live. Drag to look around, scroll or pinch to zoom."></canvas>
+
+      <header id="hud">
+        <div class="brand"><span id="brand">MOON COLONY</span> <span id="day" class="day">● DAY 0</span></div>
+        <div class="hud-stats">
+          <div><b id="s-mod">1</b><small>MODULES</small></div>
+          <div><b id="s-col">0</b><small>COLONISTS</small></div>
+          <div><b id="s-o2">100%</b><small>OXYGEN</small></div>
+          <div><b id="s-beacon">0/20</b><small>BEACON</small></div>
+        </div>
+      </header>
+
+      <div id="demo-banner" class="banner demo" hidden>DEMO DATA · NOT REAL COLONISTS</div>
+      <div id="status-banner" class="banner" hidden></div>
+
+      <nav id="dock" aria-label="Camera">
+        <button id="btn-all" title="Show the whole colony" aria-label="Show the whole colony">⤢</button>
+        <button id="btn-dorm" title="Go to the dorm" aria-label="Go to the dorm">⌂</button>
+        <button id="btn-beacon" title="Go to the beacon" aria-label="Go to the beacon">▲</button>
+        <button id="btn-how" title="How it works" aria-label="How it works">?</button>
+      </nav>
+    </section>
+
+    <aside id="panel" aria-label="Colony panel">
+      <button id="sheet-toggle" class="sheet-toggle" aria-expanded="true" aria-label="Show or hide the panel"><span></span></button>
+      <div role="tablist" class="tabs">
+        <button role="tab" class="tab" data-tab="bunk" aria-selected="true">MY BUNK</button>
+        <button role="tab" class="tab" data-tab="ranking" aria-selected="false">RANKING</button>
+        <button role="tab" class="tab" data-tab="council" aria-selected="false">COUNCIL</button>
+        <button role="tab" class="tab" data-tab="data" aria-selected="false">DATA</button>
+        <button role="tab" class="tab" data-tab="how" aria-selected="false">HOW</button>
+      </div>
+      <div id="tab-body" class="tab-body"></div>
+    </aside>
+  </div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

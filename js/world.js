@@ -1,0 +1,864 @@
+// Pixel renderer for the colony. Everything is drawn into a low-res buffer
+// (1 unit = 1 pixel) which app.js scales up with smoothing off.
+
+export const PAL = {
+  space: ['#04050d', '#080a1d', '#0e1130', '#151a45', '#1e2457'],
+  star: '#ffffff', star2: '#aebcff', star3: '#ffd98a',
+  g0: '#2e2e3a', g1: '#41414f', g2: '#575765', g3: '#6f6f7d', g4: '#8b8b98', g5: '#adadb9',
+  far0: '#24253a', far1: '#30324a',
+  m0: '#1a1e29', m1: '#2f3546', m2: '#4f5970', m3: '#7f8aa2', m4: '#b6c0d3', m5: '#e6ebf3',
+  wall0: '#151829', wall1: '#1d2240', wall2: '#262d55',
+  lamp: '#ffd76a', lampDim: '#a8843a',
+  o2: '#4de1ff', o2d: '#1e8fb0', warn: '#ffcf3d', red: '#ff4d5e', redD: '#7a1f2c',
+  orange: '#ff9a3c', orangeD: '#b8601d', green: '#5bd46a', greenD: '#2d8a3e',
+  gold: '#e4b14a', goldD: '#9c7425', white: '#f4f6fb', wood: '#7a4b2a', purple: '#c77dff',
+  ocean: '#2f6fe0', oceanD: '#1b3f8f', land: '#46b85a', landD: '#2b7a3c', cloud: '#eef3ff',
+  night: '#0b1633', city: '#ffd76a', atmo: '#8fc0ff',
+};
+
+const SKIN = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac', '#5c3a21'];
+const HAIR = ['#2b1d0e', '#6b3e1e', '#e6c35c', '#b23a2a', '#141414', '#d9d9d9', '#7b4bd6', '#3fbf9f', '#ff7eb6'];
+const SUIT = ['#ff9a3c', '#4da3ff', '#5bd46a', '#ff5e7a', '#ffd23d', '#b48cff', '#42e3d0', '#e8e8f0'];
+const BLANKET = ['#4da3ff', '#ff5e7a', '#5bd46a', '#ffd23d', '#b48cff', '#ff9a3c'];
+
+// Layout (world pixels)
+export const L = {
+  W: 900, MOD_H: 44, SEG_H: 16,
+  DORM_X: 310, DORM_W: 200,
+  BEACON_X: 105, DEPOT_X: 150, CAMP_X: 228, TANK_X: 290,
+  PODS_X: 545, APT_X: 730, APT_W: 140, APT_H: 42,
+};
+
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+
+export function mulberry(a) {
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function strHash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+function ihash(a, b, seed) {
+  let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(seed, 1442695041)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+function vnoise(x, y, seed = 1) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = ihash(xi, yi, seed), b = ihash(xi + 1, yi, seed);
+  const c = ihash(xi, yi + 1, seed), d = ihash(xi + 1, yi + 1, seed);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+function rgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+
+// ---- tiny drawing helpers -------------------------------------------------
+function R(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function P(c, x, y, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), 1, 1); }
+
+function line(c, x0, y0, x1, y1, col, pattern) {
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
+  const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy, i = 0;
+  c.fillStyle = col;
+  for (;;) {
+    if (!pattern || pattern(i)) c.fillRect(x0, y0, 1, 1);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
+    i++;
+  }
+}
+
+const dots = (i) => i % 4 < 2;
+
+function dashRect(c, x, y, w, h, col) {
+  line(c, x, y, x + w - 1, y, col, dots);
+  line(c, x, y + h - 1, x + w - 1, y + h - 1, col, dots);
+  line(c, x, y, x, y + h - 1, col, dots);
+  line(c, x + w - 1, y, x + w - 1, y + h - 1, col, dots);
+}
+
+function disc(c, cx, cy, r, col) {
+  c.fillStyle = col;
+  for (let dy = -r; dy <= r; dy++) {
+    const w = Math.floor(Math.sqrt(r * r - dy * dy + r * 0.8));
+    c.fillRect(cx - w, cy + dy, w * 2 + 1, 1);
+  }
+}
+
+// ---- sprites ---------------------------------------------------------------
+export function looksFor(handle, role) {
+  const h = strHash(handle || 'x');
+  const r = strHash((role || 'colonist').toLowerCase());
+  return {
+    skin: SKIN[h % SKIN.length],
+    hair: HAIR[(h >>> 4) % HAIR.length],
+    suit: SUIT[r % SUIT.length],
+  };
+}
+
+// Indoor colonist, 5x9, feet on row y-1.
+function drawPerson(c, x, y, lk, dir, frame, founder) {
+  x = Math.round(x); y = Math.round(y);
+  const t = y - 9;
+  R(c, x + 1, t, 3, 1, lk.hair);
+  R(c, x + 1, t + 1, 3, 2, lk.skin);
+  P(c, dir > 0 ? x + 1 : x + 3, t + 1, lk.hair);
+  P(c, dir > 0 ? x + 3 : x + 1, t + 2, '#111');
+  R(c, x, t + 3, 5, 3, lk.suit);
+  P(c, x + 2, t + 3, 'rgba(255,255,255,0.35)');
+  if (founder) P(c, x + 2, t + 4, PAL.gold);
+  R(c, x + 1, t + 6, 3, 1, PAL.m1);
+  if (frame) { R(c, x + 1, t + 7, 1, 2, PAL.m1); R(c, x + 3, t + 7, 1, 2, PAL.m1); }
+  else { R(c, x + 2, t + 7, 1, 2, PAL.m1); P(c, x + 1, t + 8, PAL.m1); }
+}
+
+// Outdoor colonist in a suit, 5x9.
+function drawSuited(c, x, y, lk, bob) {
+  x = Math.round(x); y = Math.round(y) - bob;
+  const t = y - 9;
+  R(c, x + 1, t, 3, 1, PAL.m5);
+  R(c, x, t + 1, 5, 2, PAL.m5);
+  R(c, x + 1, t + 1, 3, 2, PAL.o2);
+  P(c, x + 3, t + 2, PAL.o2d);
+  R(c, x, t + 3, 5, 4, PAL.m4);
+  R(c, x + 1, t + 4, 3, 1, lk.suit);
+  P(c, x - 1, t + 4, PAL.m3);
+  R(c, x + 1, t + 7, 1, 2 + bob, PAL.m3);
+  R(c, x + 3, t + 7, 1, 2 + bob, PAL.m3);
+}
+
+// ---- the world ---------------------------------------------------------------
+export class World {
+  constructor() {
+    this.selected = null;
+    this.hover = null;
+    this.actors = [];
+    this.labels = [];
+  }
+
+  build(m) {
+    this.m = m;
+    const W = (this.W = L.W);
+    const dormNeed = m.modules * L.MOD_H + 4 + L.MOD_H + 30;
+    const beaconNeed = m.beaconMax * L.SEG_H + 40;
+    const H = (this.H = 80 + Math.max(dormNeed, beaconNeed) + 130);
+    const G = (this.G = H - 80);
+
+    this.bg = makeCanvas(W, H);
+    const c = this.bg.getContext('2d');
+    this.drawSky(c);
+    this.drawEarth(c);
+    this.drawGround(c);
+    this.drawLander(c);
+    this.drawBeacon(c);
+    this.drawDepot(c);
+    this.drawCamp(c);
+    this.drawTank(c);
+    this.drawDorm(c);
+    this.drawPods(c);
+    this.drawApts(c);
+
+    this.buf = makeCanvas(W, H);
+    this.bctx = this.buf.getContext('2d');
+    this.makeActors();
+    this.makeLabels();
+  }
+
+  // Sky: banded gradient with ordered dithering, plus stars.
+  drawSky(c) {
+    const { W, G } = this;
+    const img = c.createImageData(W, G);
+    const cols = PAL.space.map(rgb);
+    const n = cols.length - 1;
+    for (let y = 0; y < G; y++) {
+      const v = Math.pow(y / G, 1.4) * n;
+      const i = Math.min(n - 1, Math.floor(v)), f = v - i;
+      for (let x = 0; x < W; x++) {
+        const col = f * 16 > BAYER[y & 3][x & 3] ? cols[i + 1] : cols[i];
+        const o = (y * W + x) * 4;
+        img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+      }
+    }
+    c.putImageData(img, 0, 0);
+
+    const r = mulberry(7);
+    this.twinkles = [];
+    const put = (x, y, big) => {
+      const roll = r();
+      const col = roll < 0.75 ? PAL.star : roll < 0.9 ? PAL.star2 : PAL.star3;
+      c.globalAlpha = 0.45 + r() * 0.55;
+      P(c, x, y, col);
+      if (big) { c.globalAlpha = 0.35; P(c, x - 1, y, col); P(c, x + 1, y, col); P(c, x, y - 1, col); P(c, x, y + 1, col); }
+      c.globalAlpha = 1;
+      if (r() < 0.18 && this.twinkles.length < 70) this.twinkles.push({ x, y, col, sp: 0.0008 + r() * 0.002, ph: r() * 6.28 });
+    };
+    for (let i = 0; i < 320; i++) put(Math.floor(r() * W), Math.floor(r() * (G - 30)), r() < 0.04);
+    // a faint band of stars running across the sky
+    for (let i = 0; i < 260; i++) {
+      const t = r();
+      const x = t * W;
+      const y = 40 + t * (G * 0.45) + (r() + r() + r() - 1.5) * 34;
+      if (y > 0 && y < G - 30) put(Math.floor(x), Math.floor(y), false);
+    }
+  }
+
+  drawEarth(c) {
+    const cx = this.W - 130, cy = 74, r = 24;
+    this.earth = { x: cx, y: cy, r };
+    const Lx = -0.62, Ly = -0.32, Lz = 0.72;
+    const rr = mulberry(99);
+    for (let dy = -r - 2; dy <= r + 2; dy++) {
+      for (let dx = -r - 2; dx <= r + 2; dx++) {
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d > r + 0.5) {
+          if (d < r + 2.2 && BAYER[(dy + 64) & 3][(dx + 64) & 3] < 6 && dx < 6) { c.globalAlpha = 0.5; P(c, cx + dx, cy + dy, PAL.atmo); c.globalAlpha = 1; }
+          continue;
+        }
+        const nx = dx / r, ny = dy / r, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+        const lam = nx * Lx + ny * Ly + nz * Lz;
+        const n = vnoise(nx * 2.6 + 4, ny * 2.6 + nz * 1.3 + 2, 3) * 0.7 + vnoise(nx * 6, ny * 6, 5) * 0.3;
+        const cl = vnoise(nx * 4 + 9, ny * 7 + 1, 8);
+        const land = n > 0.56;
+        let col;
+        if (lam < 0.04) {
+          col = land && rr() < 0.12 ? PAL.city : PAL.night;
+        } else if (cl > 0.7) {
+          col = lam > 0.35 ? PAL.cloud : PAL.m3;
+        } else if (land) {
+          col = lam > 0.42 ? PAL.land : PAL.landD;
+        } else {
+          col = lam > 0.42 ? PAL.ocean : PAL.oceanD;
+        }
+        if (d > r - 1.2 && lam > 0.1) col = PAL.atmo;
+        P(c, cx + dx, cy + dy, col);
+      }
+    }
+  }
+
+  drawGround(c) {
+    const { W, H, G } = this;
+    // far ridge
+    for (let x = 0; x < W; x++) {
+      const h = 8 + 18 * vnoise(x / 70, 0, 11) + 6 * vnoise(x / 19, 3, 12);
+      const top = Math.round(G - h);
+      R(c, x, top, 1, G - top, PAL.far0);
+      P(c, x, top, PAL.far1);
+      if (vnoise(x / 6, 2, 13) > 0.7) P(c, x, top + 1, PAL.far1);
+    }
+    // near ridge
+    for (let x = 0; x < W; x++) {
+      const h = 2 + 7 * vnoise(x / 33, 7, 21);
+      const top = Math.round(G - h);
+      R(c, x, top, 1, G - top, PAL.g1);
+      P(c, x, top, PAL.g2);
+    }
+    // ground plane
+    const r = mulberry(31);
+    for (let y = G; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const v = vnoise(x / 11, y / 4, 17) * 0.7 + r() * 0.3;
+        const depth = (y - G) / (H - G);
+        const col = v < 0.3 ? PAL.g2 : v < 0.72 ? PAL.g3 : (depth < 0.5 ? PAL.g4 : PAL.g3);
+        P(c, x, y, col);
+      }
+    }
+    R(c, 0, G, W, 1, PAL.g4);
+    // craters
+    for (let i = 0; i < 16; i++) {
+      const cx = Math.floor(r() * W), cy = G + 12 + Math.floor(r() * (H - G - 18));
+      const rx = 6 + Math.floor(r() * 18), ry = Math.max(2, Math.round(rx * 0.32));
+      for (let dy = -ry - 2; dy <= ry + 2; dy++) {
+        for (let dx = -rx - 3; dx <= rx + 3; dx++) {
+          const e = (dx / rx) ** 2 + (dy / ry) ** 2;
+          let col = null;
+          if (e <= 1) col = e > 0.6 && dy < 0 ? PAL.g0 : dy < 0 ? PAL.g1 : PAL.g2;
+          else if (e <= 1.4 && dy > 0) col = PAL.g5;
+          else if (e <= 1.3 && dy < 0) col = PAL.g4;
+          if (col && cy + dy >= G + 2 && cy + dy < H) P(c, cx + dx, cy + dy, col);
+        }
+      }
+    }
+    // rocks
+    for (let i = 0; i < 60; i++) {
+      const x = Math.floor(r() * W), y = G + 3 + Math.floor(r() * (H - G - 4));
+      const w = 1 + Math.floor(r() * 3);
+      R(c, x, y, w, 1, PAL.g1);
+      P(c, x, y - 1, PAL.g5);
+    }
+    // footprint trail between buildings
+    for (let x = 60; x < W - 20; x += 5) {
+      const y = G + 6 + Math.round(Math.sin(x / 40) * 2);
+      P(c, x, y, PAL.g2);
+      P(c, x + 2, y + 1, PAL.g2);
+    }
+  }
+
+  drawLander(c) {
+    const G = this.G;
+    line(c, 16, G - 1, 22, G - 12, PAL.m3);
+    line(c, 44, G - 1, 38, G - 12, PAL.m3);
+    R(c, 14, G - 1, 4, 1, PAL.m4);
+    R(c, 42, G - 1, 4, 1, PAL.m4);
+    R(c, 20, G - 26, 20, 14, PAL.gold);
+    for (let y = G - 26; y < G - 12; y += 3) R(c, 20, y, 20, 1, PAL.goldD);
+    R(c, 20, G - 26, 1, 14, PAL.white);
+    R(c, 23, G - 35, 14, 9, PAL.m4);
+    R(c, 23, G - 35, 14, 1, PAL.m5);
+    R(c, 26, G - 32, 3, 2, PAL.o2);
+    line(c, 30, G - 35, 30, G - 42, PAL.m3);
+    R(c, 28, G - 43, 5, 1, PAL.m4);
+    R(c, 26, G - 12, 8, 3, PAL.m2);
+    // flag
+    line(c, 54, G - 1, 54, G - 22, PAL.m4);
+    R(c, 55, G - 22, 9, 6, PAL.orange);
+    R(c, 55, G - 17, 9, 1, PAL.orangeD);
+    P(c, 58, G - 20, PAL.white); P(c, 59, G - 20, PAL.white); P(c, 58, G - 19, PAL.white);
+  }
+
+  beaconGeom(s) {
+    const G = this.G;
+    const yb = G - 3 - s * L.SEG_H, yt = yb - L.SEG_H;
+    const hw0 = 13 - s * 0.35, hw1 = 13 - (s + 1) * 0.35;
+    return { yb, yt, hw0, hw1 };
+  }
+
+  drawBeacon(c) {
+    const { G, m } = this;
+    const cx = L.BEACON_X;
+    R(c, cx - 20, G - 3, 40, 3, PAL.m2);
+    R(c, cx - 20, G - 3, 40, 1, PAL.m3);
+    for (let s = 0; s < m.beaconMax; s++) {
+      const { yb, yt, hw0, hw1 } = this.beaconGeom(s);
+      const built = s < m.beacon;
+      const pat = built ? null : dots;
+      const rail = built ? PAL.m3 : PAL.m2;
+      const brace = built ? PAL.m2 : PAL.m1;
+      line(c, cx - hw0, yb, cx - hw1, yt, rail, pat);
+      line(c, cx + hw0, yb, cx + hw1, yt, rail, pat);
+      if (built) { line(c, cx - hw0 + 1, yb, cx - hw1 + 1, yt, PAL.m4); line(c, cx + hw0 - 1, yb, cx + hw1 - 1, yt, PAL.m2); }
+      line(c, cx - hw0, yb, cx + hw1, yt, brace, pat);
+      line(c, cx + hw0, yb, cx - hw1, yt, brace, pat);
+      line(c, cx - hw1, yt, cx + hw1, yt, rail, pat);
+    }
+    const topS = Math.max(0, m.beacon);
+    const { yb } = this.beaconGeom(topS);
+    const hw = 13 - topS * 0.35;
+    this.beaconTop = yb;
+    if (m.beacon > 0) {
+      R(c, cx - hw - 2, yb - 2, hw * 2 + 5, 2, PAL.m4);
+    }
+    if (m.beacon >= m.beaconMax) {
+      // dish
+      R(c, cx - 9, yb - 6, 19, 1, PAL.m5);
+      R(c, cx - 7, yb - 5, 15, 1, PAL.m4);
+      R(c, cx - 4, yb - 4, 9, 2, PAL.m3);
+      line(c, cx, yb - 6, cx, yb - 12, PAL.m4);
+    } else {
+      line(c, cx, yb - 2, cx, yb - 8, PAL.m4);
+    }
+    this.beaconFullTop = this.beaconGeom(m.beaconMax - 1).yt;
+  }
+
+  drawDepot(c) {
+    const G = this.G, x0 = L.DEPOT_X, w = 72;
+    R(c, x0, G - 30, w, 30, PAL.m2);
+    R(c, x0, G - 30, w, 1, PAL.m3);
+    R(c, x0, G - 30, 1, 30, PAL.m3);
+    R(c, x0 + w - 1, G - 30, 1, 30, PAL.m1);
+    // awning
+    for (let x = 0; x < w + 4; x++) {
+      const col = Math.floor(x / 4) % 2 ? PAL.white : PAL.orange;
+      R(c, x0 - 2 + x, G - 37, 1, 6 + (x % 4 === 1 || x % 4 === 2 ? 1 : 0), col);
+    }
+    R(c, x0 - 2, G - 38, w + 4, 1, PAL.orangeD);
+    this.stalls = [];
+    const shops = this.m.shops || [];
+    for (let i = 0; i < 3; i++) {
+      const sx = x0 + 5 + i * 22, sy = G - 25;
+      this.stalls.push({ x: sx + 8, y: sy - 2 });
+      const shop = shops[i];
+      if (shop) {
+        R(c, sx, sy, 17, 15, PAL.lampDim);
+        R(c, sx + 1, sy + 1, 15, 13, '#3a2f2a');
+        c.globalAlpha = 0.35; R(c, sx + 1, sy + 1, 15, 4, PAL.lamp); c.globalAlpha = 1;
+        const rr = mulberry(strHash(shop.name || 'shop'));
+        for (let k = 0; k < 6; k++) R(c, sx + 2 + k * 2, sy + 8 + Math.floor(rr() * 2), 1, 3, SUIT[Math.floor(rr() * SUIT.length)]);
+      } else {
+        R(c, sx, sy, 17, 15, PAL.wall0);
+        dashRect(c, sx, sy, 17, 15, PAL.m3);
+      }
+      R(c, sx - 1, sy + 14, 19, 2, PAL.m4);
+    }
+  }
+
+  drawCamp(c) {
+    const G = this.G, x0 = L.CAMP_X;
+    // tent 1
+    for (let i = 0; i <= 10; i++) {
+      R(c, x0 + 4 + 10 - i, G - 14 + i, i * 2 + 1, 1, i < 3 ? PAL.orange : PAL.orangeD);
+      P(c, x0 + 4 + 10 - i, G - 14 + i, PAL.orange);
+    }
+    R(c, x0 + 3, G - 3, 23, 3, PAL.orangeD);
+    R(c, x0 + 13, G - 6, 3, 6, '#2a1b12');
+    // tent 2
+    for (let i = 0; i <= 8; i++) {
+      R(c, x0 + 30 + 8 - i, G - 11 + i, i * 2 + 1, 1, PAL.m4);
+      P(c, x0 + 30 + 8 - i + i * 2, G - 11 + i, PAL.m3);
+    }
+    R(c, x0 + 29, G - 2, 19, 2, PAL.m3);
+    // lamp post
+    line(c, x0 + 54, G - 1, x0 + 54, G - 18, PAL.m3);
+    R(c, x0 + 52, G - 20, 5, 2, PAL.lamp);
+    c.globalAlpha = 0.12; disc(c, x0 + 54, G - 14, 9, PAL.lamp); c.globalAlpha = 1;
+  }
+
+  drawTank(c) {
+    const G = this.G, x0 = L.TANK_X;
+    const lvl = Math.max(0, Math.min(100, this.m.oxygen));
+    R(c, x0 + 2, G - 70, 10, 2, PAL.m3);
+    R(c, x0 + 1, G - 68, 12, 62, PAL.m3);
+    R(c, x0 + 3, G - 66, 8, 58, PAL.wall0);
+    const fh = Math.round((lvl / 100) * 58);
+    const col = lvl > 50 ? PAL.o2 : lvl > 25 ? PAL.warn : PAL.red;
+    R(c, x0 + 3, G - 8 - fh, 8, fh, col);
+    c.globalAlpha = 0.35; R(c, x0 + 4, G - 8 - fh, 1, fh, '#ffffff'); c.globalAlpha = 1;
+    for (let k = 1; k < 4; k++) R(c, x0 + 11, G - 8 - k * 14.5, 2, 1, PAL.m5);
+    R(c, x0 + 1, G - 6, 12, 2, PAL.m2);
+    R(c, x0 + 2, G - 4, 2, 4, PAL.m2);
+    R(c, x0 + 10, G - 4, 2, 4, PAL.m2);
+    R(c, x0 + 13, G - 22, 7, 2, PAL.m3);
+    this.tankTop = G - 70;
+  }
+
+  modY(i) {
+    const yB = this.G - i * L.MOD_H;
+    return { yB, yT: yB - L.MOD_H };
+  }
+
+  drawDorm(c) {
+    const { m, G } = this;
+    const x0 = L.DORM_X, w = L.DORM_W;
+    for (let i = 0; i < m.modules; i++) this.drawModule(c, i, m.moduleNames[i]);
+    const topY = this.modY(m.modules - 1).yT;
+    this.dormTop = topY;
+    // roof
+    R(c, x0 - 2, topY - 4, w + 4, 4, PAL.m3);
+    R(c, x0 - 2, topY - 4, w + 4, 1, PAL.m4);
+    // small dish
+    R(c, x0 + 10, topY - 8, 9, 1, PAL.m4);
+    R(c, x0 + 12, topY - 7, 5, 1, PAL.m3);
+    R(c, x0 + 14, topY - 6, 1, 2, PAL.m3);
+    // airlock on ground floor
+    R(c, x0 + w, G - 26, 10, 26, PAL.m2);
+    R(c, x0 + w, G - 26, 10, 1, PAL.m3);
+    R(c, x0 + w + 2, G - 22, 6, 22, PAL.m1);
+    for (let y = G - 22; y < G; y += 4) { R(c, x0 + w + 2, y, 6, 2, PAL.warn); }
+    R(c, x0 + w + 3, G - 20, 4, 4, PAL.o2d);
+    // next module, under construction
+    const nb = topY - 4, nt = nb - L.MOD_H;
+    dashRect(c, x0, nt, w, L.MOD_H, PAL.m3);
+    this.nextModule = { y: nt + L.MOD_H / 2 };
+    // crane
+    const cx = x0 + w + 8;
+    R(c, cx, nt - 10, 3, nb - nt + 10 + (G - nb), PAL.orange);
+    for (let y = nt - 10; y < G; y += 6) line(c, cx, y, cx + 2, y + 3, PAL.orangeD);
+    R(c, x0 + 90, nt - 12, cx - x0 - 87, 3, PAL.orange);
+    for (let x = x0 + 90; x < cx; x += 6) line(c, x, nt - 12, x + 3, nt - 10, PAL.orangeD);
+    line(c, x0 + 110, nt - 9, x0 + 110, nb - 10, PAL.m1);
+    R(c, x0 + 104, nb - 10, 13, 5, PAL.m3);
+    R(c, x0 + 104, nb - 10, 13, 1, PAL.m4);
+    // stacked panels waiting on the roof
+    R(c, x0 + 150, nb - 6, 16, 2, PAL.m4);
+    R(c, x0 + 151, nb - 8, 14, 2, PAL.m3);
+    R(c, x0 + 152, nb - 10, 12, 2, PAL.m4);
+  }
+
+  drawModule(c, i, name) {
+    const x0 = L.DORM_X, w = L.DORM_W;
+    const { yB, yT } = this.modY(i);
+    const H = L.MOD_H;
+    R(c, x0, yT, w, H, PAL.m2);
+    R(c, x0 + 3, yT + 3, w - 6, H - 7, PAL.wall1);
+    for (let x = x0 + 3; x < x0 + w - 3; x += 24) R(c, x, yT + 3, 1, H - 7, PAL.wall2);
+    R(c, x0 + 3, yB - 12, w - 6, 8, PAL.wall0);
+    R(c, x0 + 3, yB - 13, w - 6, 1, PAL.wall2);
+    // ceiling, floor, walls
+    R(c, x0, yT, w, 3, PAL.m3);
+    R(c, x0, yT + 2, w, 1, PAL.m1);
+    R(c, x0, yB - 4, w, 4, PAL.m3);
+    R(c, x0, yB - 4, w, 1, PAL.m4);
+    R(c, x0, yT, 3, H, PAL.m3);
+    R(c, x0, yT, 1, H, PAL.m4);
+    R(c, x0 + w - 3, yT, 3, H, PAL.m2);
+    for (let x = x0 + 4; x < x0 + w - 3; x += 8) P(c, x, yT + 1, PAL.m4);
+    // lamps
+    for (const lx of [x0 + 56, x0 + 150]) {
+      R(c, lx, yT + 3, 7, 1, PAL.lamp);
+      c.globalAlpha = 0.035;
+      for (let k = 0; k < 14; k++) R(c, lx + 3 - k, yT + 4 + k, k * 2 + 1, 1, PAL.lamp);
+      c.globalAlpha = 1;
+    }
+    // porthole
+    disc(c, x0 + 18, yT + 18, 6, PAL.m3);
+    disc(c, x0 + 18, yT + 18, 5, PAL.space[1]);
+    P(c, x0 + 16, yT + 16, PAL.star); P(c, x0 + 20, yT + 20, PAL.star2); P(c, x0 + 19, yT + 15, PAL.star);
+    P(c, x0 + 15, yT + 15, PAL.m4);
+    this.drawProps(c, (name || '').toUpperCase(), i, x0, yT, yB);
+    // bunks
+    const rr = mulberry(1000 + i);
+    for (const bx of [x0 + 140, x0 + 168]) {
+      R(c, bx, yT + 12, 2, yB - 4 - (yT + 12), PAL.m2);
+      R(c, bx + 22, yT + 12, 2, yB - 4 - (yT + 12), PAL.m2);
+      for (const by of [yB - 10, yB - 22]) {
+        R(c, bx + 2, by, 20, 2, PAL.m3);
+        R(c, bx + 2, by - 2, 20, 2, BLANKET[Math.floor(rr() * BLANKET.length)]);
+        R(c, bx + 2, by - 3, 5, 2, PAL.white);
+      }
+    }
+  }
+
+  drawProps(c, name, i, x0, yT, yB) {
+    const f = yB - 4; // floor top
+    const kinds = ['COMMAND', 'BUNK ROOM', 'MESS HALL', 'GREENHOUSE', 'LAB', 'RADIO ROOM', 'WORKSHOP', 'MED BAY', 'GYM', 'OBSERVATORY', 'ARCADE', 'LIBRARY'];
+    let k = kinds.find((kk) => name.includes(kk)) || kinds[i % kinds.length];
+    const X = x0 + 36;
+    switch (k) {
+      case 'COMMAND':
+        R(c, X + 4, f - 11, 52, 2, PAL.m4); R(c, X + 6, f - 9, 2, 9, PAL.m2); R(c, X + 52, f - 9, 2, 9, PAL.m2);
+        for (let s = 0; s < 3; s++) { const sx = X + 8 + s * 16; R(c, sx, f - 25, 13, 10, PAL.m1); R(c, sx + 1, f - 24, 11, 8, PAL.o2d); R(c, sx + 2, f - 22, 6, 1, PAL.o2); R(c, sx + 2, f - 20, 8, 1, PAL.o2); R(c, sx + 5, f - 15, 3, 4, PAL.m2); }
+        R(c, X + 24, f - 6, 8, 2, PAL.red); R(c, X + 27, f - 4, 2, 4, PAL.m2);
+        break;
+      case 'BUNK ROOM':
+        for (const bx of [X + 4, X + 32]) {
+          R(c, bx, f - 28, 2, 28, PAL.m2); R(c, bx + 22, f - 28, 2, 28, PAL.m2);
+          for (const by of [f - 6, f - 18]) { R(c, bx + 2, by, 20, 2, PAL.m3); R(c, bx + 2, by - 2, 20, 2, BLANKET[(bx + by) % BLANKET.length]); R(c, bx + 2, by - 3, 5, 2, PAL.white); }
+        }
+        break;
+      case 'MESS HALL':
+        R(c, X + 8, f - 10, 48, 2, PAL.m4); R(c, X + 10, f - 8, 2, 8, PAL.m2); R(c, X + 52, f - 8, 2, 8, PAL.m2);
+        for (let s = 0; s < 4; s++) { R(c, X + 13 + s * 11, f - 11, 4, 1, PAL.white); R(c, X + 12 + s * 11, f - 5, 6, 1, PAL.m3); R(c, X + 14 + s * 11, f - 4, 2, 4, PAL.m2); }
+        R(c, X + 30, f - 14, 6, 3, PAL.orange); R(c, X + 31, f - 15, 4, 1, PAL.orangeD);
+        R(c, X + 4, f - 30, 18, 6, PAL.m1); R(c, X + 5, f - 29, 16, 4, PAL.warn);
+        break;
+      case 'GREENHOUSE':
+        R(c, X, yT + 5, 64, 1, PAL.purple);
+        c.globalAlpha = 0.1; R(c, X, yT + 6, 64, f - yT - 6, PAL.purple); c.globalAlpha = 1;
+        for (let s = 0; s < 3; s++) {
+          const px = X + 2 + s * 21;
+          R(c, px, f - 5, 18, 5, PAL.wood); R(c, px, f - 5, 18, 1, '#9a6538');
+          for (let p = 0; p < 4; p++) {
+            const h = 5 + ((s * 7 + p * 3) % 9);
+            R(c, px + 2 + p * 4, f - 5 - h, 1, h, PAL.greenD);
+            R(c, px + 1 + p * 4, f - 5 - h, 3, 2, PAL.green);
+            P(c, px + 3 + p * 4, f - 3 - h + 2, PAL.green);
+            if ((s + p) % 3 === 0) P(c, px + 2 + p * 4, f - 6 - h, PAL.red);
+          }
+        }
+        break;
+      case 'LAB':
+        R(c, X + 4, f - 10, 56, 2, PAL.m4); R(c, X + 6, f - 8, 2, 8, PAL.m2); R(c, X + 56, f - 8, 2, 8, PAL.m2);
+        [[X + 8, PAL.green], [X + 15, PAL.o2], [X + 22, '#ff7eb6'], [X + 29, PAL.warn]].forEach(([fx, col]) => { R(c, fx + 1, f - 17, 2, 3, PAL.m4); R(c, fx, f - 14, 4, 4, col); R(c, fx, f - 14, 4, 1, PAL.m5); });
+        R(c, X + 40, f - 18, 3, 8, PAL.m2); R(c, X + 38, f - 12, 8, 2, PAL.m2); R(c, X + 41, f - 21, 4, 3, PAL.m3);
+        R(c, X + 12, f - 32, 26, 12, PAL.m1); R(c, X + 13, f - 31, 24, 10, PAL.wall0);
+        line(c, X + 14, f - 23, X + 22, f - 28, PAL.green); line(c, X + 22, f - 28, X + 28, f - 25, PAL.green); line(c, X + 28, f - 25, X + 35, f - 30, PAL.green);
+        break;
+      case 'RADIO ROOM':
+        R(c, X + 4, f - 30, 20, 30, PAL.m1); R(c, X + 4, f - 30, 20, 1, PAL.m3);
+        for (let y = 0; y < 6; y++) for (let x = 0; x < 4; x++) P(c, X + 7 + x * 4, f - 27 + y * 4, (x + y) % 3 ? PAL.green : PAL.red);
+        R(c, X + 30, f - 10, 30, 2, PAL.m4); R(c, X + 32, f - 8, 2, 8, PAL.m2); R(c, X + 56, f - 8, 2, 8, PAL.m2);
+        R(c, X + 34, f - 18, 14, 8, PAL.m2); disc(c, X + 38, f - 14, 2, PAL.m4); disc(c, X + 44, f - 14, 2, PAL.m4);
+        R(c, X + 52, f - 17, 1, 7, PAL.m3); R(c, X + 51, f - 19, 3, 3, PAL.m1);
+        break;
+      case 'WORKSHOP':
+        R(c, X + 4, f - 32, 40, 16, PAL.wood);
+        for (let x = 0; x < 9; x++) for (let y = 0; y < 3; y++) P(c, X + 6 + x * 4, f - 30 + y * 5, '#5a3820');
+        line(c, X + 9, f - 29, X + 9, f - 20, PAL.m4); R(c, X + 7, f - 29, 5, 2, PAL.m3);
+        line(c, X + 18, f - 29, X + 22, f - 21, PAL.m4); line(c, X + 30, f - 28, X + 30, f - 20, PAL.red); R(c, X + 29, f - 21, 3, 2, PAL.m4);
+        R(c, X + 4, f - 10, 40, 2, PAL.m4); R(c, X + 6, f - 8, 2, 8, PAL.m2); R(c, X + 40, f - 8, 2, 8, PAL.m2);
+        R(c, X + 48, f - 10, 12, 10, PAL.orangeD); R(c, X + 48, f - 10, 12, 1, PAL.orange); line(c, X + 48, f - 10, X + 59, f - 1, PAL.orange);
+        break;
+      case 'MED BAY':
+        R(c, X + 6, f - 8, 34, 3, PAL.white); R(c, X + 6, f - 10, 7, 2, PAL.white); R(c, X + 8, f - 5, 2, 5, PAL.m3); R(c, X + 36, f - 5, 2, 5, PAL.m3);
+        R(c, X + 44, f - 30, 11, 11, PAL.white); R(c, X + 48, f - 28, 3, 7, PAL.red); R(c, X + 46, f - 26, 7, 3, PAL.red);
+        R(c, X + 46, f - 16, 2, 16, PAL.m3); R(c, X + 44, f - 18, 6, 3, PAL.o2);
+        break;
+      case 'GYM':
+        R(c, X + 4, f - 4, 26, 4, PAL.m1); line(c, X + 4, f - 4, X + 28, f - 7, PAL.m3); R(c, X + 26, f - 18, 2, 12, PAL.m2); R(c, X + 22, f - 18, 8, 2, PAL.m3);
+        R(c, X + 38, f - 3, 16, 1, PAL.m4); R(c, X + 37, f - 5, 3, 5, PAL.m1); R(c, X + 52, f - 5, 3, 5, PAL.m1);
+        R(c, X + 40, f - 26, 14, 1, PAL.m4); R(c, X + 39, f - 28, 2, 5, PAL.red); R(c, X + 53, f - 28, 2, 5, PAL.red);
+        break;
+      case 'OBSERVATORY':
+        line(c, X + 20, f - 1, X + 26, f - 12, PAL.m3); line(c, X + 32, f - 1, X + 26, f - 12, PAL.m3);
+        for (let k2 = 0; k2 < 4; k2++) line(c, X + 22 + k2, f - 14 - k2, X + 36 + k2, f - 28 - k2, PAL.m4);
+        R(c, X + 36, f - 32, 5, 5, PAL.m5);
+        R(c, X + 44, f - 30, 16, 12, PAL.space[2]); for (let k2 = 0; k2 < 6; k2++) P(c, X + 46 + ((k2 * 5) % 13), f - 28 + ((k2 * 3) % 9), PAL.star);
+        line(c, X + 46, f - 28, X + 51, f - 25, PAL.star2); line(c, X + 51, f - 25, X + 57, f - 27, PAL.star2);
+        break;
+      case 'ARCADE':
+        for (const [ax, col] of [[X + 6, '#ff7eb6'], [X + 24, PAL.o2], [X + 42, PAL.warn]]) {
+          R(c, ax, f - 24, 13, 24, PAL.m1); R(c, ax, f - 24, 13, 3, col);
+          R(c, ax + 2, f - 19, 9, 7, PAL.wall0); P(c, ax + 4, f - 16, col); P(c, ax + 7, f - 15, PAL.white);
+          R(c, ax + 1, f - 11, 11, 2, PAL.m3); P(c, ax + 4, f - 12, PAL.red);
+        }
+        break;
+      case 'LIBRARY':
+      default:
+        R(c, X + 4, f - 32, 56, 32, PAL.wood);
+        for (let s = 0; s < 3; s++) {
+          R(c, X + 4, f - 32 + s * 11 + 9, 56, 2, '#5a3820');
+          for (let b = 0; b < 16; b++) {
+            const h = 6 + ((b * 7 + s) % 3);
+            R(c, X + 6 + b * 3, f - 32 + s * 11 + 9 - h, 2, h, SUIT[(b + s * 3) % SUIT.length]);
+          }
+        }
+        break;
+    }
+  }
+
+  podPos(k) {
+    const back = k >= 5;
+    const j = back ? k - 5 : k;
+    return { x: L.PODS_X + (back ? 15 : 0) + j * 30, base: this.G - (back ? 14 : 0), back };
+  }
+
+  drawPods(c) {
+    const { m } = this;
+    const order = [5, 6, 7, 8, 9, 0, 1, 2, 3, 4];
+    for (const k of order) {
+      if (k >= m.podCount) continue;
+      const { x, base } = this.podPos(k);
+      const cx = x + 13;
+      if (!m.podsOpen) {
+        dashRect(c, x, base - 4, 27, 4, PAL.m2);
+        for (let a = 0; a <= 180; a += 9) {
+          const rad = (a * Math.PI) / 180;
+          P(c, cx + Math.round(Math.cos(rad) * 12), base - 4 - Math.round(Math.sin(rad) * 12), PAL.m2);
+        }
+        continue;
+      }
+      for (let dy = 0; dy <= 12; dy++) {
+        const hw = Math.round(Math.sqrt(144 - dy * dy));
+        R(c, cx - hw, base - 4 - dy, hw * 2 + 1, 1, PAL.m3);
+        P(c, cx - hw, base - 4 - dy, PAL.m4);
+        P(c, cx + hw, base - 4 - dy, PAL.m1);
+      }
+      R(c, cx - 6, base - 14, 4, 1, PAL.m5);
+      R(c, x, base - 4, 27, 4, PAL.m2);
+      R(c, x, base - 4, 27, 1, PAL.m4);
+      const occ = m.cols.find((cc) => cc.home && cc.home.kind === 'pod' && cc.home.idx === k);
+      disc(c, cx, base - 10, 4, PAL.m1);
+      disc(c, cx, base - 10, 3, occ ? PAL.lampDim : PAL.wall0);
+      R(c, cx + 7, base - 9, 3, 5, PAL.m1);
+    }
+  }
+
+  aptRect(idx) {
+    const f = Math.floor(idx / 2), k = idx % 2;
+    const x = L.APT_X + k * (L.APT_W / 2);
+    const yB = this.G - f * L.APT_H;
+    return { x, yB, yT: yB - L.APT_H, w: L.APT_W / 2 };
+  }
+
+  drawApts(c) {
+    const { m, G } = this;
+    const X = L.APT_X, W = L.APT_W, Hh = L.APT_H * 2;
+    if (!m.aptsOpen) {
+      dashRect(c, X, G - Hh, W, Hh, PAL.m2);
+      line(c, X, G - L.APT_H, X + W - 1, G - L.APT_H, PAL.m2, dots);
+      line(c, X + W / 2, G - Hh, X + W / 2, G - 1, PAL.m2, dots);
+      return;
+    }
+    R(c, X - 2, G - Hh - 4, W + 4, Hh + 4, PAL.m2);
+    for (let idx = 0; idx < 4; idx++) {
+      const { x, yB, yT, w } = this.aptRect(idx);
+      const occ = m.cols.find((cc) => cc.home && cc.home.kind === 'apt' && cc.home.idx === idx);
+      R(c, x + 3, yT + 3, w - 6, L.APT_H - 7, occ ? PAL.wall2 : PAL.wall0);
+      R(c, x, yB - 4, w, 4, PAL.m3); R(c, x, yB - 4, w, 1, PAL.m4);
+      R(c, x, yT, w, 3, PAL.m3);
+      R(c, x, yT, 3, L.APT_H, PAL.m3);
+      if (occ) {
+        R(c, x + w / 2 - 4, yT + 3, 9, 1, PAL.lamp);
+        c.globalAlpha = 0.04; for (let k = 0; k < 14; k++) R(c, x + w / 2 - k, yT + 4 + k, k * 2 + 1, 1, PAL.lamp); c.globalAlpha = 1;
+      }
+      // window with the Earth in it
+      R(c, x + 8, yT + 9, 18, 13, PAL.m3); R(c, x + 9, yT + 10, 16, 11, PAL.space[1]);
+      disc(c, x + 20, yT + 15, 3, PAL.ocean); P(c, x + 19, yT + 14, PAL.land); P(c, x + 12, yT + 12, PAL.star);
+      // sofa + plant
+      R(c, x + 34, yB - 11, 22, 4, '#7d4fd6'); R(c, x + 34, yB - 14, 22, 3, '#6a3fbd'); R(c, x + 34, yB - 14, 2, 10, '#6a3fbd'); R(c, x + 54, yB - 14, 2, 10, '#6a3fbd');
+      R(c, x + 59, yB - 9, 4, 5, PAL.wood); R(c, x + 59, yB - 14, 4, 5, PAL.green); P(c, x + 60, yB - 15, PAL.green);
+    }
+    R(c, X + W / 2 - 1, G - Hh, 2, Hh - 4, PAL.m2);
+    // roof garden
+    R(c, X - 2, G - Hh - 5, W + 4, 1, PAL.m4);
+    for (let x = X; x < X + W; x += 3) { R(c, x, G - Hh - 8, 2, 3, x % 2 ? PAL.green : PAL.greenD); }
+    for (let x = X - 2; x < X + W + 2; x += 5) R(c, x, G - Hh - 12, 1, 7, PAL.m3);
+    R(c, X - 2, G - Hh - 12, W + 4, 1, PAL.m3);
+  }
+
+  // ---- actors -------------------------------------------------------------
+  makeActors() {
+    const { m, G } = this;
+    const rr = mulberry(5);
+    this.actors = [];
+    for (const col of m.cols) {
+      const h = col.home;
+      if (!h) continue;
+      const lk = looksFor(col.handle, col.role);
+      const a = { c: col, lk, kind: h.kind, dir: rr() < 0.5 ? -1 : 1, frame: 0, ft: 0, pause: rr() * 3000, speed: 0.008 + rr() * 0.01 };
+      if (h.kind === 'dorm') {
+        const { yB } = this.modY(h.module);
+        a.minX = L.DORM_X + 28; a.maxX = L.DORM_X + L.DORM_W - 12;
+        a.x = L.DORM_X + 32 + h.slot * 26 + rr() * 8;
+        a.y = yB - 4;
+      } else if (h.kind === 'camp') {
+        const row = Math.floor(h.idx / 8);
+        if (row > 1) continue;
+        a.x = L.CAMP_X + 2 + (h.idx % 8) * 7; a.y = G + 3 + row * 7;
+        a.static = true;
+      } else if (h.kind === 'pod') {
+        const { x, base } = this.podPos(h.idx);
+        a.x = x + 11; a.y = base - 7; a.static = true; a.head = true;
+      } else if (h.kind === 'apt') {
+        const r = this.aptRect(h.idx);
+        a.minX = r.x + 6; a.maxX = r.x + r.w - 12;
+        a.x = r.x + 10 + rr() * 30; a.y = r.yB - 4;
+      }
+      this.actors.push(a);
+    }
+    // draw campers in front of dorm-dwellers ordering doesn't matter
+  }
+
+  makeLabels() {
+    const { m, G } = this;
+    const lb = [];
+    lb.push({ x: L.BEACON_X, y: this.beaconFullTop - 10, text: `THE BEACON ${m.beacon}/${m.beaconMax}`, kind: 'area' });
+    lb.push({ x: L.DEPOT_X + 36, y: G - 46, text: 'SUPPLY DEPOT', kind: 'area' });
+    lb.push({ x: L.CAMP_X + 28, y: G - 28, text: m.campCount ? `CRATER CAMP · ${m.campCount}` : 'CRATER CAMP', kind: 'area' });
+    lb.push({ x: L.TANK_X + 7, y: this.tankTop - 6, text: `O2 ${Math.round(m.oxygen)}%`, kind: 'o2' });
+    lb.push({ x: L.DORM_X + L.DORM_W / 2, y: this.nextModule.y, text: `NEXT MODULE · ${m.nextProgress}/${m.followsPerModule} FOLLOWS`, kind: 'next' });
+    lb.push({ x: L.PODS_X + 74, y: G - 38, text: m.podsOpen ? 'PODS · WEEKLY TOP 10' : `PODS · OPEN AT ${m.podsUnlockAt} COLONISTS`, kind: 'area' });
+    lb.push({ x: L.APT_X + L.APT_W / 2, y: G - L.APT_H * 2 - 18, text: m.aptsOpen ? 'APARTMENTS · ALL-TIME TOP 4' : `APARTMENTS · OPEN DAY ${m.aptsUnlockDay}`, kind: 'area' });
+    for (let i = 0; i < m.modules; i++) {
+      const { yT } = this.modY(i);
+      lb.push({ x: L.DORM_X + 30, y: yT + 9, text: `M${i + 1} · ${m.moduleNames[i]}`, kind: 'module', align: 'left' });
+    }
+    (this.stalls || []).forEach((s, i) => {
+      const shop = (m.shops || [])[i];
+      lb.push({ x: s.x, y: s.y, text: shop ? shop.name : 'YOUR SHOP?', kind: 'shop' });
+    });
+    this.labels = lb;
+  }
+
+  // Positions the camera can fly to.
+  spots() {
+    const { G, m } = this;
+    return {
+      dorm: { x: L.DORM_X + L.DORM_W / 2, y: G - Math.min(m.modules, 3) * L.MOD_H / 2 - 10 },
+      beacon: { x: L.BEACON_X, y: Math.min(this.beaconTop, G - 60) },
+      module: (i) => ({ x: L.DORM_X + L.DORM_W / 2, y: this.modY(i).yT + L.MOD_H / 2 }),
+    };
+  }
+
+  actorAt(wx, wy) {
+    let best = null, bd = 1e9;
+    for (const a of this.actors) {
+      const top = a.head ? a.y - 4 : a.y - 10;
+      if (wx >= a.x - 2 && wx <= a.x + 7 && wy >= top - 2 && wy <= a.y + 1) {
+        const d = Math.abs(wx - (a.x + 2)) + Math.abs(wy - (a.y - 5));
+        if (d < bd) { bd = d; best = a; }
+      }
+    }
+    return best;
+  }
+
+  findActor(col) { return this.actors.find((a) => a.c === col); }
+
+  frame(t, dt) {
+    const c = this.bctx;
+    const { m, G } = this;
+    c.drawImage(this.bg, 0, 0);
+
+    for (const s of this.twinkles) {
+      const v = Math.sin(t * s.sp + s.ph);
+      if (v > 0.55) {
+        c.fillStyle = s.col; c.fillRect(s.x, s.y, 1, 1);
+        if (v > 0.93) { c.globalAlpha = 0.5; c.fillRect(s.x - 1, s.y, 3, 1); c.fillRect(s.x, s.y - 1, 1, 3); c.globalAlpha = 1; }
+      } else if (v < -0.5) { c.fillStyle = PAL.space[1]; c.fillRect(s.x, s.y, 1, 1); }
+    }
+
+    // shooting star
+    const ph = (t % 11000) / 11000;
+    if (ph < 0.06) {
+      const k = ph / 0.06;
+      const sx = 120 + k * 380, sy = 30 + k * 90;
+      for (let i = 0; i < 9; i++) { c.globalAlpha = (1 - i / 9) * (1 - k * 0.6); P(c, sx - i * 3.2, sy - i * 0.75, PAL.star); }
+      c.globalAlpha = 1;
+    }
+
+    // beacon light
+    const bx = L.BEACON_X;
+    if (m.beacon >= m.beaconMax) {
+      const pulse = (Math.sin(t / 300) + 1) / 2;
+      c.globalAlpha = 0.25 + pulse * 0.35;
+      for (let y = this.beaconTop - 14; y > 0; y -= 3) R(c, bx, y, 1, 2, PAL.o2);
+      c.globalAlpha = 1;
+      P(c, bx, this.beaconTop - 13, pulse > 0.5 ? PAL.white : PAL.o2);
+    } else {
+      R(c, bx, this.beaconTop - 10, 1, 2, (t % 1200) < 600 ? PAL.red : PAL.redD);
+    }
+
+    // dorm roof status light
+    const low = m.oxygen <= 25;
+    const blink = low ? (t % 500) < 250 : (t % 2400) < 1600;
+    R(c, L.DORM_X + L.DORM_W - 16, this.dormTop - 6, 3, 2, blink ? (low ? PAL.red : PAL.green) : PAL.m1);
+    if (low && blink) { c.globalAlpha = 0.25; R(c, L.TANK_X + 1, G - 68, 12, 62, PAL.red); c.globalAlpha = 1; }
+
+    // actors
+    for (const a of this.actors) {
+      if (!a.static) {
+        if (a.pause > 0) a.pause -= dt;
+        else {
+          a.x += a.dir * a.speed * dt;
+          a.ft += dt;
+          if (a.ft > 160) { a.ft = 0; a.frame ^= 1; }
+          if (a.x < a.minX) { a.x = a.minX; a.dir = 1; }
+          if (a.x > a.maxX) { a.x = a.maxX; a.dir = -1; }
+          if (Math.random() < dt * 0.0006) { a.pause = 800 + Math.random() * 3500; a.frame = 0; if (Math.random() < 0.5) a.dir *= -1; }
+        }
+      }
+      if (a.head) {
+        R(c, a.x + 1, a.y - 3, 3, 1, a.lk.hair);
+        R(c, a.x + 1, a.y - 2, 3, 2, a.lk.skin);
+      } else if (a.kind === 'camp') {
+        drawSuited(c, a.x, a.y, a.lk, (Math.floor(t / 600 + a.x) % 2));
+      } else {
+        drawPerson(c, a.x, a.y, a.lk, a.dir, a.pause > 0 ? 0 : a.frame, a.c.founder);
+      }
+      if (a === this.selected) {
+        const by = (a.head ? a.y - 6 : a.y - 13) - (Math.floor(t / 250) % 2);
+        R(c, a.x, by - 2, 5, 1, PAL.warn); R(c, a.x + 1, by - 1, 3, 1, PAL.warn); P(c, a.x + 2, by, PAL.warn);
+      }
+    }
+  }
+}

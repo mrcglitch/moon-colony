@@ -1,0 +1,45 @@
+{
+  "name": "Moon Colony 01",
+  "handle": "mooncolony01",
+  "season": 1,
+  "day": 0,
+  "updated": "2026-12-09",
+  "stats": {
+    "followers": 0,
+    "shares": 0
+  },
+  "oxygen": {
+    "level": 100,
+    "dailyDrop": 5
+  },
+  "rules": {
+    "followsPerModule": 20,
+    "bunksPerModule": 6,
+    "sharesPerCanister": 10,
+    "canisterOxygen": 5,
+    "beaconSegments": 20,
+    "beaconPointsPerSegment": 100,
+    "podsUnlockAt": 50,
+    "pods": 10,
+    "apartmentsUnlockDay": 14,
+    "apartments": 4
+  },
+  "moduleNames": [],
+  "colonists": [
+    {
+      "handle": "mooncolony01",
+      "role": "Commander",
+      "fact": "Landed first. Talks to the plants.",
+      "joined": 0,
+      "founder": true,
+      "points": { "week": 0, "all": 0 }
+    }
+  ],
+  "shops": [],
+  "history": [
+    { "day": 0, "followers": 0, "oxygen": 100, "colonists": 1 }
+  ],
+  "log": [
+    { "day": 0, "text": "Landing day. One module. One colonist. 100% oxygen." }
+  ]
+}
