@@ -62,7 +62,7 @@ function makeDemo() {
   const roles = ['Engineer', 'Botanist', 'Medic', 'Pilot', 'Chef', 'DJ', 'Geologist', 'Mechanic', 'Radio operator', 'Astronomer', 'Barber', 'Security', 'Philosopher', 'Space lawyer', 'Potato farmer', 'Cat sitter', 'Rover driver', 'Welder', 'Artist', 'Janitor', 'Teacher', 'Poet', 'Plumber', 'Baker'];
   const facts = ['Can hold breath for 2 minutes.', 'Brought a cactus.', 'Has never seen snow.', 'Afraid of the dark side.', 'Collects moon rocks.', 'Speaks four languages.', 'Makes the best noodles.', 'Snores in zero g.', 'Once fixed a toaster with a spoon.', 'Here for the view.', 'Plays bass.', 'Knows every star name.'];
   const used = new Set();
-  const colonists = [{ handle: 'mooncolony01', role: 'Commander', fact: 'Landed first. Talks to the plants.', joined: 0, founder: true, points: { week: 0, all: 0 } }];
+  const colonists = [{ handle: 'mooncolony1', role: 'Commander', fact: 'Landed first. Talks to the plants.', joined: 0, founder: true, points: { week: 0, all: 0 } }];
   for (let i = 0; i < 60; i++) {
     let h;
     do { h = pick(A) + pick(B) + (r() < 0.3 ? Math.floor(r() * 90 + 10) : ''); } while (used.has(h));
@@ -81,7 +81,7 @@ function makeDemo() {
   const last = history[history.length - 1];
   return {
     name: 'Moon Colony 01',
-    handle: 'mooncolony01',
+    handle: 'mooncolony1',
     season: 1,
     day: 15,
     stats: { followers: last.followers > 180 ? 130 : last.followers, shares: s },

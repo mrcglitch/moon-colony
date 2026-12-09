@@ -1,6 +1,6 @@
 {
   "name": "Moon Colony 01",
-  "handle": "mooncolony01",
+  "handle": "mooncolony1",
   "season": 1,
   "day": 0,
   "updated": "2026-12-09",
@@ -27,7 +27,7 @@
   "moduleNames": [],
   "colonists": [
     {
-      "handle": "mooncolony01",
+      "handle": "mooncolony1",
       "role": "Commander",
       "fact": "Landed first. Talks to the plants.",
       "joined": 0,
