@@ -10,7 +10,7 @@ Math.random = mulberry(20261209); // same video every render
 const FPS = 60, OW = 1080, OH = 1920;
 
 // Scene start times (seconds). Re-time these to the VO.
-const T = { s1: 0, s2: 4, s3: 7.5, s4: 11, s5: 18, s6: 24.5, s7: 29, s8: 34, s9: 40, end: 46.5 };
+const T = { s1: 0, s2: 4, s3: 7.5, s4: 11, s5: 18, s6: 24.5, s7: 29, s8: 34, s9: 40, end: 48 };
 
 const canvas = document.getElementById('film');
 const ctx = canvas.getContext('2d');
@@ -253,7 +253,7 @@ const KF = [
   [38.3, () => C(108, world.beaconTop, 1180, 5.0), 'io'],
   [39.9, () => C(230, G() - 250, 1150, 2.2), 'io'],
   [42.2, () => C(560, G() - 20, 1430, 1.08), 'io'],
-  [46.5, () => C(560, G() - 20, 1430, 1.14), 'lin'],
+  [48.0, () => C(560, G() - 20, 1430, 1.15), 'lin'],
 ];
 
 function camTarget(t) {
@@ -521,8 +521,8 @@ function texts(t) {
   title('1 FOLLOW\n= *1 PANEL*', t, 11.5, 15.7, { y: 540, size: 112 });
   title('20 PANELS\n= *A NEW ROOM*', t, 16.1, 17.9, { y: 540 });
   kicker('HOW YOU MOVE IN', t, 18.3, 24.3, 420, GREEN);
-  title('COMMENT YOUR\n*NAME + JOB*', t, 18.4, 21.2, { y: 540 });
-  title('YOU MOVE IN\n*TOMORROW*', t, 21.4, 24.3, { y: 540 });
+  title('COMMENT YOUR\n*NAME + JOB*', t, 18.4, 20.4, { y: 540 });
+  title('YOU MOVE IN\n*TOMORROW*', t, 20.65, 24.3, { y: 540 });
   kicker('SHARE = AIR', t, 24.9, 28.8, 420);
   title('10 SHARES\n= *+5% AIR*', t, 25.0, 28.8, { y: 540, size: 112 });
   title('TOP 10 GET\nTHEIR OWN *POD*', t, 29.5, 31.9, { y: 540 });
