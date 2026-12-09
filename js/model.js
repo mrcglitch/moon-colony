@@ -1,0 +1,95 @@
+// Turns colony.json into everything the world and the panel need.
+
+export const cleanHandle = (h) => String(h || '').trim().replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, '').slice(0, 30);
+
+export const DEFAULT_RULES = {
+  followsPerModule: 20,
+  bunksPerModule: 6,
+  sharesPerCanister: 10,
+  canisterOxygen: 5,
+  beaconSegments: 20,
+  beaconPointsPerSegment: 100,
+  podsUnlockAt: 50,
+  pods: 10,
+  apartmentsUnlockDay: 14,
+  apartments: 4,
+  maxModules: 30,
+};
+
+export const MODULE_NAMES = ['COMMAND', 'BUNK ROOM', 'MESS HALL', 'GREENHOUSE', 'LAB', 'RADIO ROOM', 'WORKSHOP', 'MED BAY', 'GYM', 'OBSERVATORY', 'ARCADE', 'LIBRARY'];
+
+export function buildModel(d) {
+  const R = { ...DEFAULT_RULES, ...(d.rules || {}) };
+  const cols = (d.colonists || []).map((c, i) => ({
+    ...c,
+    handle: cleanHandle(c.handle),
+    role: String(c.role || 'Colonist').slice(0, 40),
+    fact: String(c.fact || '').slice(0, 140),
+    joined: Number(c.joined) || 0,
+    points: { week: Number(c.points?.week) || 0, all: Number(c.points?.all) || 0 },
+    idx: i,
+    home: null,
+  })).filter((c) => c.handle);
+  const founder = cols.find((c) => c.founder) || null;
+  const residents = cols.filter((c) => !c.founder);
+  const followers = Number(d.stats?.followers) || 0;
+  const shares = Number(d.stats?.shares) || 0;
+  const modules = Math.max(1, Math.min(R.maxModules, 1 + Math.floor(followers / R.followsPerModule)));
+  const colonyPoints = residents.reduce((s, c) => s + c.points.all, 0);
+  const beacon = Math.min(R.beaconSegments, Math.floor(colonyPoints / R.beaconPointsPerSegment));
+  const day = Number(d.day) || 0;
+  const podsOpen = residents.length >= R.podsUnlockAt;
+  const aptsOpen = day >= R.apartmentsUnlockDay;
+
+  const tie = (a, b) => a.joined - b.joined || a.idx - b.idx;
+  const byAll = [...residents].sort((a, b) => b.points.all - a.points.all || b.points.week - a.points.week || tie(a, b));
+  const byWeek = [...residents].sort((a, b) => b.points.week - a.points.week || b.points.all - a.points.all || tie(a, b));
+
+  const taken = new Set();
+  if (aptsOpen) byAll.filter((c) => c.points.all > 0).slice(0, R.apartments).forEach((c, i) => { c.home = { kind: 'apt', idx: i }; taken.add(c); });
+  if (podsOpen) byWeek.filter((c) => !taken.has(c) && c.points.week > 0).slice(0, R.pods).forEach((c, i) => { c.home = { kind: 'pod', idx: i }; taken.add(c); });
+
+  const cap = modules * R.bunksPerModule;
+  const dormers = [founder, ...[...residents].sort(tie).filter((c) => !taken.has(c))].filter(Boolean);
+  let slot = 0, camp = 0;
+  for (const c of dormers) {
+    if (slot < cap) { c.home = { kind: 'dorm', module: Math.floor(slot / R.bunksPerModule), slot: slot % R.bunksPerModule }; slot++; }
+    else c.home = { kind: 'camp', idx: camp++ };
+  }
+
+  const moduleNames = Array.from({ length: modules }, (_, i) => String((d.moduleNames || [])[i] || MODULE_NAMES[i % MODULE_NAMES.length] + (i >= MODULE_NAMES.length ? ` ${Math.floor(i / MODULE_NAMES.length) + 1}` : '')).toUpperCase().slice(0, 18));
+
+  // arrivals grouped by day, newest first
+  const byDay = new Map();
+  for (const c of [...residents].sort(tie)) {
+    if (!byDay.has(c.joined)) byDay.set(c.joined, []);
+    byDay.get(c.joined).push(c);
+  }
+  const arrivals = [...byDay.entries()].sort((a, b) => b[0] - a[0]).map(([d, list]) => ({ day: d, list }));
+
+  const rankWeek = new Map(byWeek.map((c, i) => [c, i + 1]));
+  const rankAll = new Map(byAll.map((c, i) => [c, i + 1]));
+
+  return {
+    d, R, cols, founder, residents, byAll, byWeek, rankWeek, rankAll,
+    name: d.name || 'Moon Colony',
+    handle: cleanHandle(d.handle),
+    day, followers, shares, modules, moduleNames,
+    canisters: Math.floor(shares / R.sharesPerCanister),
+    oxygen: Math.max(0, Math.min(100, Number(d.oxygen?.level ?? 100))),
+    dailyDrop: Number(d.oxygen?.dailyDrop ?? 5),
+    colonyPoints, beacon, beaconMax: R.beaconSegments,
+    beaconNext: colonyPoints % R.beaconPointsPerSegment,
+    arrivals,
+    newToday: day > 0 ? (byDay.get(day) || []) : [],
+    podsOpen, podCount: R.pods, podsUnlockAt: R.podsUnlockAt,
+    aptsOpen, aptsUnlockDay: R.apartmentsUnlockDay,
+    campCount: camp,
+    followsPerModule: R.followsPerModule,
+    nextProgress: followers % R.followsPerModule,
+    shops: (d.shops || []).slice(0, 3).map((s) => ({ name: String(s.name || '').toUpperCase().slice(0, 16), handle: cleanHandle(s.handle), sponsor: !!s.sponsor })),
+    history: d.history || [],
+    log: d.log || [],
+  };
+}
+

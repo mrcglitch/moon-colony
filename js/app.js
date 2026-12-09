@@ -1,27 +1,11 @@
 import { World, L, PAL, mulberry } from './world.js';
+import { buildModel, cleanHandle } from './model.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const cleanHandle = (h) => String(h || '').trim().replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, '').slice(0, 30);
 const igUrl = (h) => `https://www.instagram.com/${cleanHandle(h)}/`;
 
 const DEMO = new URLSearchParams(location.search).has('demo');
-
-const DEFAULT_RULES = {
-  followsPerModule: 20,
-  bunksPerModule: 6,
-  sharesPerCanister: 10,
-  canisterOxygen: 5,
-  beaconSegments: 20,
-  beaconPointsPerSegment: 100,
-  podsUnlockAt: 50,
-  pods: 10,
-  apartmentsUnlockDay: 14,
-  apartments: 4,
-  maxModules: 30,
-};
-
-const MODULE_NAMES = ['COMMAND', 'BUNK ROOM', 'MESS HALL', 'GREENHOUSE', 'LAB', 'RADIO ROOM', 'WORKSHOP', 'MED BAY', 'GYM', 'OBSERVATORY', 'ARCADE', 'LIBRARY'];
 
 const LEVELS = [['CADET', 0], ['TECHNICIAN', 20], ['SPECIALIST', 45], ['COMMANDER', 80], ['LEGEND', 140]];
 
@@ -49,81 +33,6 @@ async function loadData() {
   const res = await fetch(`data/colony.json?v=${Date.now()}`);
   if (!res.ok) throw new Error('Could not load colony data');
   return res.json();
-}
-
-function buildModel(d) {
-  const R = { ...DEFAULT_RULES, ...(d.rules || {}) };
-  const cols = (d.colonists || []).map((c, i) => ({
-    ...c,
-    handle: cleanHandle(c.handle),
-    role: String(c.role || 'Colonist').slice(0, 40),
-    fact: String(c.fact || '').slice(0, 140),
-    joined: Number(c.joined) || 0,
-    points: { week: Number(c.points?.week) || 0, all: Number(c.points?.all) || 0 },
-    idx: i,
-    home: null,
-  })).filter((c) => c.handle);
-  const founder = cols.find((c) => c.founder) || null;
-  const residents = cols.filter((c) => !c.founder);
-  const followers = Number(d.stats?.followers) || 0;
-  const shares = Number(d.stats?.shares) || 0;
-  const modules = Math.max(1, Math.min(R.maxModules, 1 + Math.floor(followers / R.followsPerModule)));
-  const colonyPoints = residents.reduce((s, c) => s + c.points.all, 0);
-  const beacon = Math.min(R.beaconSegments, Math.floor(colonyPoints / R.beaconPointsPerSegment));
-  const day = Number(d.day) || 0;
-  const podsOpen = residents.length >= R.podsUnlockAt;
-  const aptsOpen = day >= R.apartmentsUnlockDay;
-
-  const tie = (a, b) => a.joined - b.joined || a.idx - b.idx;
-  const byAll = [...residents].sort((a, b) => b.points.all - a.points.all || b.points.week - a.points.week || tie(a, b));
-  const byWeek = [...residents].sort((a, b) => b.points.week - a.points.week || b.points.all - a.points.all || tie(a, b));
-
-  const taken = new Set();
-  if (aptsOpen) byAll.filter((c) => c.points.all > 0).slice(0, R.apartments).forEach((c, i) => { c.home = { kind: 'apt', idx: i }; taken.add(c); });
-  if (podsOpen) byWeek.filter((c) => !taken.has(c) && c.points.week > 0).slice(0, R.pods).forEach((c, i) => { c.home = { kind: 'pod', idx: i }; taken.add(c); });
-
-  const cap = modules * R.bunksPerModule;
-  const dormers = [founder, ...[...residents].sort(tie).filter((c) => !taken.has(c))].filter(Boolean);
-  let slot = 0, camp = 0;
-  for (const c of dormers) {
-    if (slot < cap) { c.home = { kind: 'dorm', module: Math.floor(slot / R.bunksPerModule), slot: slot % R.bunksPerModule }; slot++; }
-    else c.home = { kind: 'camp', idx: camp++ };
-  }
-
-  const moduleNames = Array.from({ length: modules }, (_, i) => String((d.moduleNames || [])[i] || MODULE_NAMES[i % MODULE_NAMES.length] + (i >= MODULE_NAMES.length ? ` ${Math.floor(i / MODULE_NAMES.length) + 1}` : '')).toUpperCase().slice(0, 18));
-
-  // arrivals grouped by day, newest first
-  const byDay = new Map();
-  for (const c of [...residents].sort(tie)) {
-    if (!byDay.has(c.joined)) byDay.set(c.joined, []);
-    byDay.get(c.joined).push(c);
-  }
-  const arrivals = [...byDay.entries()].sort((a, b) => b[0] - a[0]).map(([d, list]) => ({ day: d, list }));
-
-  const rankWeek = new Map(byWeek.map((c, i) => [c, i + 1]));
-  const rankAll = new Map(byAll.map((c, i) => [c, i + 1]));
-
-  return {
-    d, R, cols, founder, residents, byAll, byWeek, rankWeek, rankAll,
-    name: d.name || 'Moon Colony',
-    handle: cleanHandle(d.handle),
-    day, followers, shares, modules, moduleNames,
-    canisters: Math.floor(shares / R.sharesPerCanister),
-    oxygen: Math.max(0, Math.min(100, Number(d.oxygen?.level ?? 100))),
-    dailyDrop: Number(d.oxygen?.dailyDrop ?? 5),
-    colonyPoints, beacon, beaconMax: R.beaconSegments,
-    beaconNext: colonyPoints % R.beaconPointsPerSegment,
-    arrivals,
-    newToday: day > 0 ? (byDay.get(day) || []) : [],
-    podsOpen, podCount: R.pods, podsUnlockAt: R.podsUnlockAt,
-    aptsOpen, aptsUnlockDay: R.apartmentsUnlockDay,
-    campCount: camp,
-    followsPerModule: R.followsPerModule,
-    nextProgress: followers % R.followsPerModule,
-    shops: (d.shops || []).slice(0, 3).map((s) => ({ name: String(s.name || '').toUpperCase().slice(0, 16), handle: cleanHandle(s.handle), sponsor: !!s.sponsor })),
-    history: d.history || [],
-    log: d.log || [],
-  };
 }
 
 function homeText(m, c) {
@@ -412,7 +321,7 @@ function search(q) {
   if (c) {
     select(c);
     try { localStorage.setItem(DEMO ? 'mc_handle_demo' : 'mc_handle', c.handle); } catch {}
-  } else { state.msg = `@${h} isn't in the colony yet. Comment your name, a job and one fact on the latest post to move in.`; renderTab(); }
+  } else { state.msg = `@${h} isn't in the colony yet. Comment your name and your job on the latest post to move in.`; renderTab(); }
 }
 
 // ---- panel -----------------------------------------------------------------
@@ -435,7 +344,7 @@ function bar(v, max, color = 'var(--accent)') {
 }
 
 function moveInLine() {
-  return `<p class="hint">Comment your name, a job and one fact on <a href="${igUrl(M.handle)}" target="_blank" rel="noopener">@${esc(M.handle)}</a>'s latest post to move in.</p>`;
+  return `<p class="hint">Comment your name and your job on <a href="${igUrl(M.handle)}" target="_blank" rel="noopener">@${esc(M.handle)}</a>'s latest post to move in.</p>`;
 }
 
 function rankRow(c, i, mode) {
@@ -549,7 +458,7 @@ function tabData() {
     <h3>NEXT MODULE</h3>
     ${bar(M.nextProgress, M.followsPerModule)}<small class="dim">${M.nextProgress} / ${M.followsPerModule} follows · ${M.followsPerModule - M.nextProgress} to module ${M.modules + 1}</small>
     <h3>THE BEACON</h3>
-    ${bar(M.beacon, M.beaconMax, 'var(--o2)')}<small class="dim">${M.beacon} / ${M.beaconMax} segments · ${M.colonyPoints} colony points · finish it to call Earth</small>
+    ${bar(M.beacon, M.beaconMax, 'var(--o2)')}<small class="dim">${M.beacon} / ${M.beaconMax} segments · ${M.colonyPoints} colony points · finish it to signal Earth and go home</small>
     <h3>UNLOCKS</h3>
     ${bar(Math.min(M.residents.length, M.podsUnlockAt), M.podsUnlockAt, 'var(--pink)')}<small class="dim">${M.podsOpen ? 'Pods are open: weekly top 10 move out of the dorm' : `Pods open at ${M.podsUnlockAt} colonists (${M.residents.length} now)`}</small>
     ${bar(Math.min(M.day, M.aptsUnlockDay), M.aptsUnlockDay, 'var(--pink)')}<small class="dim">${M.aptsOpen ? 'Apartments are open: all-time top 4 live there' : `Apartments open on day ${M.aptsUnlockDay} (day ${M.day} now)`}</small>
@@ -563,7 +472,7 @@ function tabData() {
     <div class="log">${M.log.length ? M.log.map((l) => `<p><b>Day ${esc(l.day)}.</b> ${esc(l.text)}</p>`).join('') : '<p class="hint">Nothing yet.</p>'}</div>`;
 }
 
-const TEMPLATE = 'Maya · Botanist · I can grow tomatoes anywhere';
+const TEMPLATE = 'Maya · Botanist';
 
 function arrivalsHtml(limitDays = 5) {
   const groups = M.arrivals.slice(0, limitDays);
@@ -588,10 +497,10 @@ function tabJoin() {
   const ig = `<a href="${igUrl(M.handle)}" target="_blank" rel="noopener">@${esc(M.handle)}</a>`;
   return `
     <h2>Join the colony</h2>
-    <p class="lead">A base on the moon, built only by the people who follow it. Three steps and you live here.</p>
+    <p class="lead">We're stranded on the moon. To get home, we have to build a colony that lasts long enough to build the Beacon and signal Earth. Every follower helps. Three steps and you're in.</p>
     <div class="steps">
       <div class="step"><span class="num">1</span><div><b>Follow ${ig}</b><p>Every follow adds one wall panel. ${per} panels finish a new module with ${R.bunksPerModule} bunks.</p></div></div>
-      <div class="step"><span class="num">2</span><div><b>Comment on the latest post</b><p>Write your name, a job and one fact. You move in the next day.</p>
+      <div class="step"><span class="num">2</span><div><b>Comment on the latest post</b><p>Write your name and the job you'd do up here. You move in the next day.</p>
         <div class="template"><code>${esc(TEMPLATE)}</code><button data-copy="${esc(TEMPLATE)}">COPY</button></div></div></div>
       <div class="step"><span class="num">3</span><div><b>Share the post</b><p>Every ${R.sharesPerCanister} shares send an oxygen canister (+${R.canisterOxygen}%). The colony loses ${M.dailyDrop}% oxygen a day.</p></div></div>
     </div>
@@ -617,7 +526,7 @@ function tabJoin() {
       <div class="build-row">
         <div class="flow"><span>Everyone's points</span><i>→</i><span>The Beacon</span></div>
         ${bar(M.beacon, M.beaconMax, 'var(--o2)')}
-        <small>${M.beacon} of ${M.beaconMax} segments. Next segment: ${M.beaconNext} of ${R.beaconPointsPerSegment} points. Finish it to call Earth and win the season.</small>
+        <small>${M.beacon} of ${M.beaconMax} segments. Next segment: ${M.beaconNext} of ${R.beaconPointsPerSegment} points. Finish it, signal Earth, and we all go home.</small>
       </div>
     </div>
 
@@ -692,7 +601,7 @@ function renderHud() {
   $('#demo-banner').hidden = !DEMO;
   const st = $('#status-banner');
   if (M.oxygen <= 0) { st.hidden = false; st.textContent = 'OXYGEN GONE · SEASON OVER'; st.className = 'banner bad'; }
-  else if (M.beacon >= M.beaconMax) { st.hidden = false; st.textContent = 'SIGNAL REACHED EARTH · SEASON WON'; st.className = 'banner good'; }
+  else if (M.beacon >= M.beaconMax) { st.hidden = false; st.textContent = 'SIGNAL REACHED EARTH · WE GO HOME'; st.className = 'banner good'; }
   else if (M.oxygen <= 25) { st.hidden = false; st.textContent = 'LOW OXYGEN · SHARE TO SEND CANISTERS'; st.className = 'banner bad'; }
   else st.hidden = true;
 }

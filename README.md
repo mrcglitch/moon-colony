@@ -1,6 +1,6 @@
 # Moon Colony
 
-A colony on the moon, built by its Instagram followers. Follows build modules, comments move people in, shares send oxygen, and the whole colony races to finish the Beacon before the air runs out.
+We're stranded on the moon. Instagram followers build the colony: follows build modules, a comment with your name and job moves you in, and shares send oxygen. Together the colony builds the Beacon to signal Earth and go home, before the air runs out.
 
 - Live site: GitHub Pages (see the repo's Pages settings)
 - Demo with sample colonists: add `?demo` to the URL

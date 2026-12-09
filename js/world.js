@@ -150,7 +150,9 @@ function drawSuited(c, x, y, lk, bob) {
 
 // ---- the world ---------------------------------------------------------------
 export class World {
-  constructor() {
+  constructor(opts = {}) {
+    this.skyPad = opts.skyPad || 0; // extra sky above the colony (used by the video)
+    this.groundPad = opts.groundPad || 0; // extra ground below it (used by the video)
     this.selected = null;
     this.hover = null;
     this.actors = [];
@@ -162,14 +164,22 @@ export class World {
     const W = (this.W = L.W);
     const dormNeed = m.modules * L.MOD_H + 4 + L.MOD_H + 30;
     const beaconNeed = m.beaconMax * L.SEG_H + 40;
-    const H = (this.H = 80 + Math.max(dormNeed, beaconNeed) + 130);
-    const G = (this.G = H - 80);
+    const H = (this.H = 80 + this.groundPad + Math.max(dormNeed, beaconNeed) + 130 + this.skyPad);
+    const G = (this.G = H - 80 - this.groundPad);
 
+    // sky, Earth and ground only depend on the size, so keep them between rebuilds
+    const key = `${W}x${H}`;
+    if (this.baseKey !== key) {
+      this.base = makeCanvas(W, H);
+      const bc = this.base.getContext('2d');
+      this.drawSky(bc);
+      this.drawEarth(bc);
+      this.drawGround(bc);
+      this.baseKey = key;
+    }
     this.bg = makeCanvas(W, H);
     const c = this.bg.getContext('2d');
-    this.drawSky(c);
-    this.drawEarth(c);
-    this.drawGround(c);
+    c.drawImage(this.base, 0, 0);
     this.drawLander(c);
     this.drawBeacon(c);
     this.drawDepot(c);
@@ -213,7 +223,8 @@ export class World {
       c.globalAlpha = 1;
       if (r() < 0.18 && this.twinkles.length < 70) this.twinkles.push({ x, y, col, sp: 0.0008 + r() * 0.002, ph: r() * 6.28 });
     };
-    for (let i = 0; i < 320; i++) put(Math.floor(r() * W), Math.floor(r() * (G - 30)), r() < 0.04);
+    const density = Math.max(1, G / 450);
+    for (let i = 0; i < 320 * density; i++) put(Math.floor(r() * W), Math.floor(r() * (G - 30)), r() < 0.04);
     // a faint band of stars running across the sky
     for (let i = 0; i < 260; i++) {
       const t = r();
@@ -224,7 +235,7 @@ export class World {
   }
 
   drawEarth(c) {
-    const cx = this.W - 130, cy = 74, r = 24;
+    const cx = this.W - 130, cy = 74 + this.skyPad, r = 24;
     this.earth = { x: cx, y: cy, r };
     const Lx = -0.62, Ly = -0.32, Lz = 0.72;
     const rr = mulberry(99);
@@ -749,10 +760,15 @@ export class World {
   makeActors() {
     const { m, G } = this;
     const rr = mulberry(5);
+    // keep people where they were if their home didn't change
+    const homeKey = (cc) => cc.handle + '|' + JSON.stringify(cc.home);
+    const prev = new Map((this.actors || []).map((a) => [homeKey(a.c), a]));
     this.actors = [];
     for (const col of m.cols) {
       const h = col.home;
       if (!h) continue;
+      const old = prev.get(homeKey(col));
+      if (old) { old.c = col; this.actors.push(old); continue; }
       const lk = looksFor(col.handle, col.role);
       const a = { c: col, lk, kind: h.kind, dir: rr() < 0.5 ? -1 : 1, frame: 0, ft: 0, pause: rr() * 3000, speed: 0.008 + rr() * 0.01 };
       if (h.kind === 'dorm') {
