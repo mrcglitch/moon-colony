@@ -23,10 +23,10 @@ const BLANKET = ['#4da3ff', '#ff5e7a', '#5bd46a', '#ffd23d', '#b48cff', '#ff9a3c
 
 // Layout (world pixels)
 export const L = {
-  W: 900, MOD_H: 44, SEG_H: 16,
+  W: 1130, MOD_H: 44, SEG_H: 16,
   DORM_X: 310, DORM_W: 200,
   BEACON_X: 105, DEPOT_X: 150, CAMP_X: 228, TANK_X: 290,
-  PODS_X: 545, APT_X: 730, APT_W: 140, APT_H: 42,
+  PODS_X: 548, POD_GAP: 40, APT_X: 965, APT_W: 140, APT_H: 42,
 };
 
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
@@ -478,7 +478,24 @@ export class World {
     // next module, under construction
     const nb = topY - 4, nt = nb - L.MOD_H;
     dashRect(c, x0, nt, w, L.MOD_H, PAL.m3);
-    this.nextModule = { y: nt + L.MOD_H / 2 };
+    this.nextModule = { y: nt - 22 };
+    // one wall panel per follow, filling from the bottom row up
+    const per = m.followsPerModule, cols = Math.ceil(per / 2);
+    const pw = w / cols, ph = L.MOD_H / 2;
+    for (let p = 0; p < per; p++) {
+      const col = p % cols, row = 1 - Math.floor(p / cols);
+      const px = Math.round(x0 + col * pw), py = nt + row * ph;
+      const pwi = Math.round(x0 + (col + 1) * pw) - px;
+      if (p < m.nextProgress) {
+        R(c, px + 1, py + 1, pwi - 2, ph - 2, PAL.m2);
+        R(c, px + 1, py + 1, pwi - 2, 1, PAL.m4);
+        R(c, px + 1, py + ph - 2, pwi - 2, 1, PAL.m1);
+        P(c, px + 3, py + 3, PAL.m4); P(c, px + pwi - 4, py + 3, PAL.m4);
+        P(c, px + 3, py + ph - 4, PAL.m4); P(c, px + pwi - 4, py + ph - 4, PAL.m4);
+      } else {
+        line(c, px + 2, py + ph / 2, px + pwi - 3, py + ph / 2, PAL.m1, dots);
+      }
+    }
     // crane
     const cx = x0 + w + 8;
     R(c, cx, nt - 10, 3, nb - nt + 10 + (G - nb), PAL.orange);
@@ -636,40 +653,52 @@ export class World {
     }
   }
 
+  // Pods: one row, evenly spaced, each a bigger dome with a window and door.
   podPos(k) {
-    const back = k >= 5;
-    const j = back ? k - 5 : k;
-    return { x: L.PODS_X + (back ? 15 : 0) + j * 30, base: this.G - (back ? 14 : 0), back };
+    return { x: L.PODS_X + k * L.POD_GAP, base: this.G };
   }
 
   drawPods(c) {
     const { m } = this;
-    const order = [5, 6, 7, 8, 9, 0, 1, 2, 3, 4];
-    for (const k of order) {
-      if (k >= m.podCount) continue;
+    const RAD = 16;
+    for (let k = 0; k < m.podCount; k++) {
       const { x, base } = this.podPos(k);
-      const cx = x + 13;
+      const cx = x + RAD;
+      const top = base - 5;
       if (!m.podsOpen) {
-        dashRect(c, x, base - 4, 27, 4, PAL.m2);
-        for (let a = 0; a <= 180; a += 9) {
+        dashRect(c, x - 1, top, RAD * 2 + 3, 5, PAL.m2);
+        for (let a = 0; a <= 180; a += 7) {
           const rad = (a * Math.PI) / 180;
-          P(c, cx + Math.round(Math.cos(rad) * 12), base - 4 - Math.round(Math.sin(rad) * 12), PAL.m2);
+          P(c, cx + Math.round(Math.cos(rad) * RAD), top - Math.round(Math.sin(rad) * RAD), PAL.m2);
         }
         continue;
       }
-      for (let dy = 0; dy <= 12; dy++) {
-        const hw = Math.round(Math.sqrt(144 - dy * dy));
-        R(c, cx - hw, base - 4 - dy, hw * 2 + 1, 1, PAL.m3);
-        P(c, cx - hw, base - 4 - dy, PAL.m4);
-        P(c, cx + hw, base - 4 - dy, PAL.m1);
+      // dome
+      for (let dy = 0; dy <= RAD; dy++) {
+        const hw = Math.round(Math.sqrt(RAD * RAD - dy * dy));
+        R(c, cx - hw, top - dy, hw * 2 + 1, 1, PAL.m3);
+        P(c, cx - hw, top - dy, PAL.m4);
+        P(c, cx + hw, top - dy, PAL.m1);
       }
-      R(c, cx - 6, base - 14, 4, 1, PAL.m5);
-      R(c, x, base - 4, 27, 4, PAL.m2);
-      R(c, x, base - 4, 27, 1, PAL.m4);
+      R(c, cx - 8, top - 13, 5, 1, PAL.m5);
+      R(c, cx - 10, top - 10, 2, 1, PAL.m5);
+      // base ring + legs
+      R(c, x - 1, top, RAD * 2 + 3, 5, PAL.m2);
+      R(c, x - 1, top, RAD * 2 + 3, 1, PAL.m4);
+      for (let lx = x + 3; lx < x + RAD * 2; lx += 6) P(c, lx, top + 2, PAL.m4);
+      // number plate
+      R(c, cx - 3, top + 1, 7, 3, PAL.m1);
+      // window
       const occ = m.cols.find((cc) => cc.home && cc.home.kind === 'pod' && cc.home.idx === k);
-      disc(c, cx, base - 10, 4, PAL.m1);
-      disc(c, cx, base - 10, 3, occ ? PAL.lampDim : PAL.wall0);
-      R(c, cx + 7, base - 9, 3, 5, PAL.m1);
+      disc(c, cx - 2, top - 8, 6, PAL.m1);
+      disc(c, cx - 2, top - 8, 5, occ ? '#4a3a24' : PAL.wall0);
+      if (occ) { c.globalAlpha = 0.35; disc(c, cx - 2, top - 10, 3, PAL.lamp); c.globalAlpha = 1; }
+      // door
+      R(c, cx + 7, top - 9, 5, 9, PAL.m1);
+      R(c, cx + 8, top - 8, 3, 8, occ ? PAL.lampDim : PAL.m2);
+      // little antenna
+      line(c, cx + 4, top - RAD + 1, cx + 6, top - RAD - 4, PAL.m4);
+      P(c, cx + 6, top - RAD - 5, occ ? PAL.green : PAL.m2);
     }
   }
 
@@ -738,7 +767,7 @@ export class World {
         a.static = true;
       } else if (h.kind === 'pod') {
         const { x, base } = this.podPos(h.idx);
-        a.x = x + 11; a.y = base - 7; a.static = true; a.head = true;
+        a.x = x + 12; a.y = base - 7; a.static = true; a.head = true;
       } else if (h.kind === 'apt') {
         const r = this.aptRect(h.idx);
         a.minX = r.x + 6; a.maxX = r.x + r.w - 12;
@@ -757,7 +786,7 @@ export class World {
     lb.push({ x: L.CAMP_X + 28, y: G - 28, text: m.campCount ? `CRATER CAMP · ${m.campCount}` : 'CRATER CAMP', kind: 'area' });
     lb.push({ x: L.TANK_X + 7, y: this.tankTop - 6, text: `O2 ${Math.round(m.oxygen)}%`, kind: 'o2' });
     lb.push({ x: L.DORM_X + L.DORM_W / 2, y: this.nextModule.y, text: `NEXT MODULE · ${m.nextProgress}/${m.followsPerModule} FOLLOWS`, kind: 'next' });
-    lb.push({ x: L.PODS_X + 74, y: G - 38, text: m.podsOpen ? 'PODS · WEEKLY TOP 10' : `PODS · OPEN AT ${m.podsUnlockAt} COLONISTS`, kind: 'area' });
+    lb.push({ x: L.PODS_X + (m.podCount * L.POD_GAP) / 2 - 4, y: G - 44, text: m.podsOpen ? 'PODS · WEEKLY TOP 10' : `PODS · OPEN AT ${m.podsUnlockAt} COLONISTS`, kind: 'area' });
     lb.push({ x: L.APT_X + L.APT_W / 2, y: G - L.APT_H * 2 - 18, text: m.aptsOpen ? 'APARTMENTS · ALL-TIME TOP 4' : `APARTMENTS · OPEN DAY ${m.aptsUnlockDay}`, kind: 'area' });
     for (let i = 0; i < m.modules; i++) {
       const { yT } = this.modY(i);
@@ -783,7 +812,7 @@ export class World {
   actorAt(wx, wy) {
     let best = null, bd = 1e9;
     for (const a of this.actors) {
-      const top = a.head ? a.y - 4 : a.y - 10;
+      const top = a.y - 10;
       if (wx >= a.x - 2 && wx <= a.x + 7 && wy >= top - 2 && wy <= a.y + 1) {
         const d = Math.abs(wx - (a.x + 2)) + Math.abs(wy - (a.y - 5));
         if (d < bd) { bd = d; best = a; }
@@ -793,6 +822,48 @@ export class World {
   }
 
   findActor(col) { return this.actors.find((a) => a.c === col); }
+
+  // Shooting stars: spawn at random, streak across the sky with a fading tail.
+  drawMeteors(c, t, dt) {
+    if (!this.meteors) { this.meteors = []; this.nextMeteor = t + 600; }
+    if (t >= this.nextMeteor) {
+      const burst = Math.random() < 0.15 ? 2 + Math.floor(Math.random() * 3) : 1;
+      for (let i = 0; i < burst; i++) {
+        const right = Math.random() < 0.7;
+        const speed = 0.18 + Math.random() * 0.22;
+        const ang = (18 + Math.random() * 22) * Math.PI / 180;
+        this.meteors.push({
+          x: right ? Math.random() * this.W * 0.7 : this.W * 0.3 + Math.random() * this.W * 0.7,
+          y: Math.random() * (this.G * 0.45),
+          vx: Math.cos(ang) * speed * (right ? 1 : -1),
+          vy: Math.sin(ang) * speed,
+          age: -i * 140,
+          life: 700 + Math.random() * 700,
+          len: 10 + Math.floor(Math.random() * 14),
+          col: Math.random() < 0.8 ? PAL.star : Math.random() < 0.5 ? PAL.star3 : PAL.o2,
+        });
+      }
+      this.nextMeteor = t + 900 + Math.random() * 2600;
+    }
+    const groundLimit = this.G - 30;
+    this.meteors = this.meteors.filter((mt) => {
+      mt.age += dt;
+      if (mt.age < 0) return true;
+      const hx = mt.x + mt.vx * mt.age, hy = mt.y + mt.vy * mt.age;
+      if (mt.age > mt.life || hy > groundLimit) return false;
+      const fade = 1 - mt.age / mt.life;
+      const sp = Math.hypot(mt.vx, mt.vy);
+      for (let i = 0; i < mt.len; i++) {
+        const k = i / mt.len;
+        c.globalAlpha = Math.max(0, (1 - k) * fade);
+        P(c, hx - (mt.vx / sp) * i, hy - (mt.vy / sp) * i, i < 2 ? PAL.white : mt.col);
+      }
+      c.globalAlpha = fade;
+      P(c, hx + 1, hy, PAL.white); P(c, hx, hy + 1, PAL.white);
+      c.globalAlpha = 1;
+      return true;
+    });
+  }
 
   frame(t, dt) {
     const c = this.bctx;
@@ -807,14 +878,7 @@ export class World {
       } else if (v < -0.5) { c.fillStyle = PAL.space[1]; c.fillRect(s.x, s.y, 1, 1); }
     }
 
-    // shooting star
-    const ph = (t % 11000) / 11000;
-    if (ph < 0.06) {
-      const k = ph / 0.06;
-      const sx = 120 + k * 380, sy = 30 + k * 90;
-      for (let i = 0; i < 9; i++) { c.globalAlpha = (1 - i / 9) * (1 - k * 0.6); P(c, sx - i * 3.2, sy - i * 0.75, PAL.star); }
-      c.globalAlpha = 1;
-    }
+    this.drawMeteors(c, t, dt);
 
     // beacon light
     const bx = L.BEACON_X;
@@ -848,15 +912,18 @@ export class World {
         }
       }
       if (a.head) {
-        R(c, a.x + 1, a.y - 3, 3, 1, a.lk.hair);
-        R(c, a.x + 1, a.y - 2, 3, 2, a.lk.skin);
+        // head and shoulders in the pod window
+        R(c, a.x + 1, a.y - 9, 3, 1, a.lk.hair);
+        R(c, a.x + 1, a.y - 8, 3, 2, a.lk.skin);
+        P(c, a.x + 3, a.y - 7, '#111');
+        R(c, a.x, a.y - 6, 5, 3, a.lk.suit);
       } else if (a.kind === 'camp') {
         drawSuited(c, a.x, a.y, a.lk, (Math.floor(t / 600 + a.x) % 2));
       } else {
         drawPerson(c, a.x, a.y, a.lk, a.dir, a.pause > 0 ? 0 : a.frame, a.c.founder);
       }
       if (a === this.selected) {
-        const by = (a.head ? a.y - 6 : a.y - 13) - (Math.floor(t / 250) % 2);
+        const by = (a.head ? a.y - 18 : a.y - 13) - (Math.floor(t / 250) % 2);
         R(c, a.x, by - 2, 5, 1, PAL.warn); R(c, a.x + 1, by - 1, 3, 1, PAL.warn); P(c, a.x + 2, by, PAL.warn);
       }
     }

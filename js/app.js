@@ -92,6 +92,14 @@ function buildModel(d) {
 
   const moduleNames = Array.from({ length: modules }, (_, i) => String((d.moduleNames || [])[i] || MODULE_NAMES[i % MODULE_NAMES.length] + (i >= MODULE_NAMES.length ? ` ${Math.floor(i / MODULE_NAMES.length) + 1}` : '')).toUpperCase().slice(0, 18));
 
+  // arrivals grouped by day, newest first
+  const byDay = new Map();
+  for (const c of [...residents].sort(tie)) {
+    if (!byDay.has(c.joined)) byDay.set(c.joined, []);
+    byDay.get(c.joined).push(c);
+  }
+  const arrivals = [...byDay.entries()].sort((a, b) => b[0] - a[0]).map(([d, list]) => ({ day: d, list }));
+
   const rankWeek = new Map(byWeek.map((c, i) => [c, i + 1]));
   const rankAll = new Map(byAll.map((c, i) => [c, i + 1]));
 
@@ -104,6 +112,9 @@ function buildModel(d) {
     oxygen: Math.max(0, Math.min(100, Number(d.oxygen?.level ?? 100))),
     dailyDrop: Number(d.oxygen?.dailyDrop ?? 5),
     colonyPoints, beacon, beaconMax: R.beaconSegments,
+    beaconNext: colonyPoints % R.beaconPointsPerSegment,
+    arrivals,
+    newToday: day > 0 ? (byDay.get(day) || []) : [],
     podsOpen, podCount: R.pods, podsUnlockAt: R.podsUnlockAt,
     aptsOpen, aptsUnlockDay: R.apartmentsUnlockDay,
     campCount: camp,
@@ -181,7 +192,7 @@ function makeDemo() {
 // ---- state -----------------------------------------------------------------
 const world = new World();
 let M = null;
-const state = { tab: 'bunk', sel: null, rankMode: 'week', rankFilter: 'all', msg: '' };
+const state = { tab: 'join', sel: null, rankMode: 'week', rankFilter: 'all', msg: '' };
 
 const cv = $('#world');
 const ctx = cv.getContext('2d');
@@ -265,9 +276,9 @@ function draw() {
 
 function tag(text, x, y, opts = {}) {
   const size = opts.size || 10;
-  ctx.font = `${size}px Silkscreen, monospace`;
-  const w = Math.ceil(ctx.measureText(text).width) + 8;
-  const h = size + 6;
+  ctx.font = `${opts.weight || 600} ${size}px "Space Grotesk", system-ui, sans-serif`;
+  const w = Math.ceil(ctx.measureText(text).width) + 10;
+  const h = size + 8;
   let lx = opts.align === 'left' ? x : x - w / 2;
   const ly = y - h / 2;
   if (lx + w < 0 || lx > vw || ly + h < 0 || ly > vh) return;
@@ -276,7 +287,7 @@ function tag(text, x, y, opts = {}) {
   if (opts.border) { ctx.strokeStyle = opts.border; ctx.lineWidth = 1; ctx.strokeRect(Math.round(lx) + 0.5, Math.round(ly) + 0.5, w - 1, h - 1); }
   ctx.fillStyle = opts.color || '#e6ecff';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, Math.round(lx + 4), Math.round(y + 1));
+  ctx.fillText(text, Math.round(lx + 5), Math.round(y + 1));
 }
 
 function drawLabels() {
@@ -284,24 +295,28 @@ function drawLabels() {
   const z = cam.z;
   for (const lb of world.labels) {
     const p = toScreen(lb.x, lb.y);
-    if (lb.kind === 'module') { if (z >= 2.6) tag(lb.text, p.x, p.y, { size: 8, align: 'left', color: '#8f9ac8', bg: 'rgba(5,6,15,0.55)' }); continue; }
-    if (lb.kind === 'shop') { if (z >= 3) tag(lb.text, p.x, p.y, { size: 8, color: lb.text === 'YOUR SHOP?' ? '#ffd23d' : '#ffffff' }); continue; }
+    if (lb.kind === 'module') { if (z >= 2.6) tag(lb.text, p.x, p.y, { size: 11, align: 'left', color: '#aab4e0', bg: 'rgba(5,6,15,0.6)' }); continue; }
+    if (lb.kind === 'shop') { if (z >= 3) tag(lb.text, p.x, p.y, { size: 11, color: lb.text === 'YOUR SHOP?' ? '#ffd23d' : '#ffffff' }); continue; }
     if (z < 1.1) continue;
-    if (lb.kind === 'o2') tag(lb.text, p.x, p.y, { size: 9, color: M.oxygen > 50 ? PAL.o2 : M.oxygen > 25 ? PAL.warn : PAL.red });
-    else if (lb.kind === 'next') tag(lb.text, p.x, p.y, { size: 9, color: '#ffd23d', bg: 'rgba(5,6,15,0.6)' });
-    else tag(lb.text, p.x, p.y, { size: 9, color: '#c8d0f0' });
+    const big = z >= 2 ? 13 : 12;
+    if (lb.kind === 'o2') tag(lb.text, p.x, p.y, { size: big, weight: 700, color: M.oxygen > 50 ? PAL.o2 : M.oxygen > 25 ? PAL.warn : PAL.red });
+    else if (lb.kind === 'next') tag(lb.text, p.x, p.y, { size: big, weight: 700, color: '#ffd23d', bg: 'rgba(5,6,15,0.75)' });
+    else tag(lb.text, p.x, p.y, { size: big, color: '#dfe5ff' });
   }
   const showAll = z >= 3.2;
   for (const a of world.actors) {
     const isSel = a === world.selected, isHover = a === world.hover;
-    if (!showAll && !isSel && !isHover) continue;
-    const head = a.head ? a.y - 4 : a.y - 10;
-    const stagger = a.kind === 'dorm' && a.c.home.slot % 2 ? 11 : 0;
+    const isNew = !a.c.founder && M.day > 0 && a.c.joined === M.day;
+    if (!showAll && !isSel && !isHover && !(isNew && z >= 1.8)) continue;
+    const head = a.y - 10;
+    const stagger = a.kind === 'dorm' && a.c.home.slot % 2 ? 14 : 0;
     const p = toScreen(a.x + 2.5, head);
-    tag('@' + a.c.handle, p.x, p.y - 12 - stagger - (isSel ? 10 : 0), {
-      size: isSel ? 11 : 9,
-      color: isSel ? '#05060f' : a.c.founder ? '#ffd23d' : '#ffffff',
-      bg: isSel ? '#ffd23d' : 'rgba(5,6,15,0.72)',
+    const text = (isNew ? 'NEW · @' : '@') + a.c.handle;
+    tag(text, p.x, p.y - 14 - stagger - (isSel ? 12 : 0), {
+      size: isSel ? 14 : 12,
+      weight: isSel ? 700 : 600,
+      color: isSel ? '#05060f' : isNew ? '#05060f' : a.c.founder ? '#ffd23d' : '#ffffff',
+      bg: isSel ? '#ffd23d' : isNew ? '#5bd46a' : 'rgba(5,6,15,0.78)',
     });
   }
 }
@@ -394,8 +409,10 @@ function search(q) {
   }
   const h = cleanHandle(q).toLowerCase();
   const c = M.cols.find((cc) => cc.handle.toLowerCase() === h) || M.cols.find((cc) => cc.handle.toLowerCase().includes(h));
-  if (c) select(c);
-  else { state.msg = `@${h} isn't in the colony yet. Comment your name, a job and one fact on the latest post to move in.`; renderTab(); }
+  if (c) {
+    select(c);
+    try { localStorage.setItem(DEMO ? 'mc_handle_demo' : 'mc_handle', c.handle); } catch {}
+  } else { state.msg = `@${h} isn't in the colony yet. Comment your name, a job and one fact on the latest post to move in.`; renderTab(); }
 }
 
 // ---- panel -----------------------------------------------------------------
@@ -546,45 +563,104 @@ function tabData() {
     <div class="log">${M.log.length ? M.log.map((l) => `<p><b>Day ${esc(l.day)}.</b> ${esc(l.text)}</p>`).join('') : '<p class="hint">Nothing yet.</p>'}</div>`;
 }
 
-function tabHow() {
+const TEMPLATE = 'Maya · Botanist · I can grow tomatoes anywhere';
+
+function arrivalsHtml(limitDays = 5) {
+  const groups = M.arrivals.slice(0, limitDays);
+  if (!groups.length) return '<p class="hint">Nobody yet. The first comment moves in tomorrow.</p>';
+  return groups.map((g) => {
+    const shown = g.list.slice(0, 40);
+    const more = g.list.length - shown.length;
+    return `<div class="day-group">
+      <div class="day-head">${g.day === M.day ? 'TODAY · ' : ''}DAY ${g.day} · ${g.list.length} moved in</div>
+      <div class="chips">${shown.map((c) => `<button class="chip ${g.day === M.day ? 'new' : ''}" data-h="${esc(c.handle)}">@${esc(c.handle)}</button>`).join('')}${more > 0 ? `<span class="chip">+${more} more</span>` : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function tabJoin() {
   const R = M.R;
+  const per = M.followsPerModule;
+  const bunks = M.modules * R.bunksPerModule;
+  const inBunks = M.cols.filter((c) => c.home?.kind === 'dorm').length;
+  const daysLeft = M.dailyDrop > 0 ? Math.floor(M.oxygen / M.dailyDrop) : '∞';
+  const o2col = M.oxygen > 50 ? 'var(--o2)' : M.oxygen > 25 ? 'var(--warn)' : 'var(--red)';
+  const ig = `<a href="${igUrl(M.handle)}" target="_blank" rel="noopener">@${esc(M.handle)}</a>`;
   return `
-    <h3>HOW IT WORKS</h3>
+    <h2>Join the colony</h2>
+    <p class="lead">A base on the moon, built only by the people who follow it. Three steps and you live here.</p>
+    <div class="steps">
+      <div class="step"><span class="num">1</span><div><b>Follow ${ig}</b><p>Every follow adds one wall panel. ${per} panels finish a new module with ${R.bunksPerModule} bunks.</p></div></div>
+      <div class="step"><span class="num">2</span><div><b>Comment on the latest post</b><p>Write your name, a job and one fact. You move in the next day.</p>
+        <div class="template"><code>${esc(TEMPLATE)}</code><button data-copy="${esc(TEMPLATE)}">COPY</button></div></div></div>
+      <div class="step"><span class="num">3</span><div><b>Share the post</b><p>Every ${R.sharesPerCanister} shares send an oxygen canister (+${R.canisterOxygen}%). The colony loses ${M.dailyDrop}% oxygen a day.</p></div></div>
+    </div>
+    <a class="btn wide yellow" href="${igUrl(M.handle)}" target="_blank" rel="noopener">OPEN @${esc(M.handle).toUpperCase()} ON INSTAGRAM</a>
+
+    <h3>How the colony gets built</h3>
+    <div class="build">
+      <div class="build-row">
+        <div class="flow"><span>1 follow</span><i>→</i><span>1 panel</span><i>→</i><span>${per} panels = 1 module</span></div>
+        ${bar(M.nextProgress, per)}
+        <small>Module ${M.modules + 1}: ${M.nextProgress} of ${per} panels up. ${per - M.nextProgress} more follows to finish it.</small>
+      </div>
+      <div class="build-row">
+        <div class="flow"><span>1 comment</span><i>→</i><span>1 colonist</span><i>→</i><span>1 bunk</span></div>
+        ${bar(inBunks, bunks, 'var(--green)')}
+        <small>${inBunks} of ${bunks} bunks taken.${M.campCount ? ` ${M.campCount} waiting in Crater Camp for the next module.` : ''}</small>
+      </div>
+      <div class="build-row">
+        <div class="flow"><span>${R.sharesPerCanister} shares</span><i>→</i><span>1 canister</span><i>→</i><span>+${R.canisterOxygen}% oxygen</span></div>
+        ${bar(M.oxygen, 100, o2col)}
+        <small>Oxygen is at ${Math.round(M.oxygen)}%. About ${daysLeft} days of air left.</small>
+      </div>
+      <div class="build-row">
+        <div class="flow"><span>Everyone's points</span><i>→</i><span>The Beacon</span></div>
+        ${bar(M.beacon, M.beaconMax, 'var(--o2)')}
+        <small>${M.beacon} of ${M.beaconMax} segments. Next segment: ${M.beaconNext} of ${R.beaconPointsPerSegment} points. Finish it to call Earth and win the season.</small>
+      </div>
+    </div>
+
+    <h3>Who moved in</h3>
+    <div class="arrivals">${arrivalsHtml()}</div>
+
+    <h3>How we track it</h3>
+    <div class="note">Once a day we read the <b>public comments</b> on our latest post, and the <b>follower</b> and <b>share counts</b> Instagram shows us. Instagram doesn't say <i>who</i> followed, only how many, so follows build the colony together, and your comment is what gets you a bunk and points. Nothing is bought or faked.</div>
+
+    <h3>Where you can live</h3>
     <ul class="rules">
-      <li><b>Follow</b> = 1 panel. ${R.followsPerModule} panels build a new module with ${R.bunksPerModule} bunks.</li>
-      <li><b>Comment</b> your name, a job and one fact: you move in the next day.</li>
-      <li><b>Oxygen</b> drops ${M.dailyDrop}% a day. At 0% the season ends.</li>
-      <li><b>Share</b>: every ${R.sharesPerCanister} shares = 1 canister = +${R.canisterOxygen}% oxygen.</li>
-      <li><b>The most-liked comment</b> decides tomorrow's choice.</li>
-      <li><b>The Beacon</b> grows 1 segment per ${R.beaconPointsPerSegment} colony points. Finish all ${R.beaconSegments} to call Earth and win the season.</li>
-      <li>No bunk left? You wait in <b>Crater Camp</b> until the next module is built.</li>
+      <li><b>Dorm.</b> Everyone starts with a bunk.</li>
+      <li><b>Crater Camp.</b> If every bunk is taken, you wait outside until the next module is built.</li>
+      <li><b>Pods.</b> Open at ${R.podsUnlockAt} colonists. This week's top ${R.pods} get a private pod.</li>
+      <li><b>Apartments.</b> Open on day ${R.apartmentsUnlockDay}. The all-time top ${R.apartments} live here.</li>
     </ul>
-    <h3>WHERE YOU LIVE</h3>
-    <ul class="ladder">
-      <li><b>DORM</b> Everyone starts with a bunk.</li>
-      <li><b>PODS</b> Open at ${R.podsUnlockAt} colonists. This week's top ${R.pods} get a private pod.</li>
-      <li><b>APARTMENTS</b> Open on day ${R.apartmentsUnlockDay}. The all-time top ${R.apartments}.</li>
-      <li><b>THE BEACON</b> The whole colony's goal.</li>
-    </ul>
-    <h3>POINTS</h3>
+    <h3>Points</h3>
     <table class="pts-table">${POINTS.map(([p, t]) => `<tr><td>${p}</td><td>${t}</td></tr>`).join('')}</table>
-    <h3>LEVELS</h3>
+    <p class="hint">The most-liked comment of the day also decides tomorrow's choice.</p>
+    <h3>Levels</h3>
     <div class="levels">${LEVELS.map(([n, p]) => `<span>${n}<b>${p}</b></span>`).join('')}</div>
-    <h3>HOUSE RULES</h3>
-    <p class="hint">Every number is real: follows, comments and shares come from the platform. Nothing is bought or faked.</p>
-    <p class="hint">Points, votes and homes are never for sale. Anything paid appears with a SPONSOR sign.</p>
-    <p class="hint">Handles are checked before they appear. No hate, no ads, nothing about kids. Ask and we take you out.</p>
-    <p class="hint">This colony is made with AI.</p>`;
+    <h3>House rules</h3>
+    <ul class="rules">
+      <li>Every number is real and comes from Instagram.</li>
+      <li>Points, votes and homes are never for sale. Anything paid has a SPONSOR sign.</li>
+      <li>Handles are checked before they appear. No hate, no ads, nothing about kids. Ask and we take you out.</li>
+      <li>This colony is made with AI.</li>
+    </ul>`;
 }
 
 function renderTab() {
   const body = $('#tab-body');
-  const fn = { bunk: tabBunk, ranking: tabRanking, council: tabCouncil, data: tabData, how: tabHow }[state.tab];
+  const fn = { join: tabJoin, bunk: tabBunk, ranking: tabRanking, council: tabCouncil, data: tabData }[state.tab] || tabJoin;
   body.innerHTML = fn();
   body.scrollTop = 0;
 }
 
 $('#tab-body').addEventListener('click', (e) => {
+  const cp = e.target.closest('[data-copy]');
+  if (cp) {
+    navigator.clipboard?.writeText(cp.dataset.copy).then(() => { cp.textContent = 'COPIED'; setTimeout(() => { cp.textContent = 'COPY'; }, 1500); }).catch(() => {});
+    return;
+  }
   const row = e.target.closest('[data-h]');
   if (row) { const c = M.cols.find((cc) => cc.handle === row.dataset.h); if (c) select(c); return; }
   const mod = e.target.closest('[data-mod]');
@@ -599,7 +675,8 @@ $('#sheet-toggle').addEventListener('click', () => openSheet($('#panel').classLi
 $('#btn-all').addEventListener('click', fitAll);
 $('#btn-beacon').addEventListener('click', () => { const s = world.spots().beacon; flyTo(s.x, s.y, Math.max(cam.z, 3)); });
 $('#btn-dorm').addEventListener('click', focusDorm);
-$('#btn-how').addEventListener('click', () => { setTab('how'); openSheet(true); });
+$('#btn-how').addEventListener('click', () => { setTab('join'); openSheet(true); });
+$('#join-cta').addEventListener('click', () => { setTab('join'); openSheet(true); });
 
 // ---- HUD -------------------------------------------------------------------
 function renderHud() {
@@ -632,15 +709,17 @@ async function boot() {
   }
   world.build(M);
   renderHud();
-  setTab('bunk');
-  if (window.matchMedia('(max-width: 820px)').matches) openSheet(false);
+  setTab('join');
   resize();
   cam.z = 3; focusDorm(); anim.ms = 1;
   window.addEventListener('resize', resize);
   new ResizeObserver(resize).observe(cv);
-  const h = new URLSearchParams(location.search).get('h');
+  // ?h=handle, or the handle this visitor found last time
+  let saved = null;
+  try { saved = localStorage.getItem(DEMO ? 'mc_handle_demo' : 'mc_handle'); } catch {}
+  const h = new URLSearchParams(location.search).get('h') || saved;
   if (h) setTimeout(() => search(h), 300);
-  if (document.fonts?.load) document.fonts.load('10px Silkscreen');
+  if (document.fonts?.load) { document.fonts.load('600 12px "Space Grotesk"'); document.fonts.load('700 12px "Space Grotesk"'); }
   requestAnimationFrame(loop);
 }
 
