@@ -4,7 +4,7 @@ export const cleanHandle = (h) => String(h || '').trim().replace(/^@/, '').repla
 
 export const DEFAULT_RULES = {
   followsPerModule: 20,
-  bunksPerModule: 6,
+  bunksPerModule: 8,
   sharesPerCanister: 10,
   canisterOxygen: 5,
   beaconSegments: 20,
@@ -58,7 +58,7 @@ export function buildModel(d) {
   const dormers = [founder, ...byAll.filter((c) => !taken.has(c))].filter(Boolean);
   let slot = 0, camp = 0;
   for (const c of dormers) {
-    if (slot < cap) { c.home = { kind: 'dorm', module: Math.floor(slot / R.bunksPerModule), slot: slot % R.bunksPerModule }; slot++; }
+    if (slot < cap) { c.home = { kind: 'dorm', module: Math.floor(slot / R.bunksPerModule), slot: slot % R.bunksPerModule, tier: slot < 4 ? 'suite' : slot < 12 ? 'standard' : 'basic' }; slot++; }
     else c.home = { kind: 'camp', idx: camp++ };
   }
 

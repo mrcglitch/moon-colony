@@ -23,7 +23,7 @@ const BLANKET = ['#4da3ff', '#ff5e7a', '#5bd46a', '#ffd23d', '#b48cff', '#ff9a3c
 
 // Layout (world pixels)
 export const L = {
-  W: 1130, MOD_H: 44, SEG_H: 16,
+  W: 1130, MOD_H: 44, SEG_H: 16, BUNKS: 8,
   DORM_X: 310, DORM_W: 200,
   BEACON_X: 105, DEPOT_X: 150, CAMP_X: 228, TANK_X: 290,
   PODS_X: 548, POD_GAP: 40, APT_X: 965, APT_W: 140, APT_H: 42,
@@ -691,15 +691,32 @@ export class World {
     P(c, x0 + 16, yT + 16, PAL.star); P(c, x0 + 20, yT + 20, PAL.star2); P(c, x0 + 19, yT + 15, PAL.star);
     P(c, x0 + 15, yT + 15, PAL.m4);
     this.drawProps(c, (name || '').toUpperCase(), i, x0, yT, yB);
-    // bunks
-    const rr = mulberry(1000 + i);
-    for (const bx of [x0 + 140, x0 + 168]) {
-      R(c, bx, yT + 12, 2, yB - 4 - (yT + 12), PAL.m2);
-      R(c, bx + 22, yT + 12, 2, yB - 4 - (yT + 12), PAL.m2);
-      for (const by of [yB - 10, yB - 22]) {
-        R(c, bx + 2, by, 20, 2, PAL.m3);
-        R(c, bx + 2, by - 2, 20, 2, BLANKET[Math.floor(rr() * BLANKET.length)]);
-        R(c, bx + 2, by - 3, 5, 2, PAL.white);
+    // 8 bunks per floor: four frames of two beds. Better beds for higher ranks.
+    this.drawBeds(c, i, x0 + 128, yT, yB, 15);
+  }
+
+  drawBeds(c, i, bx0, yT, yB, fw) {
+    const per = L.BUNKS;
+    for (let f = 0; f < 4; f++) {
+      const bx = bx0 + f * fw;
+      R(c, bx, yT + 12, 1, yB - 4 - (yT + 12), PAL.m2);
+      R(c, bx + fw - 1, yT + 12, 1, yB - 4 - (yT + 12), PAL.m2);
+      for (let lv = 0; lv < 2; lv++) {
+        const k = f * 2 + lv, abs = i * per + k;
+        const by = lv === 0 ? yB - 10 : yB - 22;
+        const bw = fw - 2;
+        if (abs < 4) { // suite: gold frame, big blanket, two pillows
+          R(c, bx + 1, by, bw, 2, '#d9a62b');
+          R(c, bx + 1, by - 3, bw, 3, '#7a4cd6'); R(c, bx + 1, by - 3, bw, 1, '#a07bf0');
+          R(c, bx + 1, by - 4, 5, 2, PAL.white); R(c, bx + 7, by - 4, 4, 2, '#fff2b8');
+        } else if (abs < 12) { // standard
+          R(c, bx + 1, by, bw, 2, PAL.m3);
+          R(c, bx + 1, by - 2, bw, 2, BLANKET[abs % BLANKET.length]);
+          R(c, bx + 1, by - 3, 4, 2, PAL.white);
+        } else { // basic: bare grey cot
+          R(c, bx + 1, by, bw, 1, PAL.m3);
+          R(c, bx + 1, by - 1, bw, 1, '#8d96a8');
+        }
       }
     }
   }
@@ -716,10 +733,6 @@ export class World {
         R(c, X + 24, f - 6, 8, 2, PAL.red); R(c, X + 27, f - 4, 2, 4, PAL.m2);
         break;
       case 'BUNK ROOM':
-        for (const bx of [X + 4, X + 32]) {
-          R(c, bx, f - 28, 2, 28, PAL.m2); R(c, bx + 22, f - 28, 2, 28, PAL.m2);
-          for (const by of [f - 6, f - 18]) { R(c, bx + 2, by, 20, 2, PAL.m3); R(c, bx + 2, by - 2, 20, 2, BLANKET[(bx + by) % BLANKET.length]); R(c, bx + 2, by - 3, 5, 2, PAL.white); }
-        }
         break;
       case 'MESS HALL':
         R(c, X + 8, f - 10, 48, 2, PAL.m4); R(c, X + 10, f - 8, 2, 8, PAL.m2); R(c, X + 52, f - 8, 2, 8, PAL.m2);
@@ -930,7 +943,7 @@ export class World {
       if (h.kind === 'dorm') {
         const { yB } = this.modY(h.module);
         a.minX = L.DORM_X + 28; a.maxX = L.DORM_X + L.DORM_W - 12;
-        a.x = L.DORM_X + 32 + h.slot * 26 + rr() * 8;
+        a.x = L.DORM_X + 32 + h.slot * 19 + rr() * 6;
         a.y = yB - 4;
       } else if (h.kind === 'camp') {
         const row = Math.floor(h.idx / 6);

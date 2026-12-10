@@ -38,7 +38,7 @@ async function loadData() {
 function homeText(m, c) {
   const h = c.home;
   if (!h) return '—';
-  if (h.kind === 'dorm') return `Bunk ${h.slot + 1} · M${h.module + 1} ${m.moduleNames[h.module]}`;
+  if (h.kind === 'dorm') return `${{ suite: 'Suite', standard: 'Standard bunk', basic: 'Basic bunk' }[h.tier] || 'Bunk'} ${h.slot + 1} · M${h.module + 1} ${m.moduleNames[h.module]}`;
   if (h.kind === 'pod') return `Pod ${h.idx + 1}`;
   if (h.kind === 'apt') return `Apartment ${h.idx + 1}`;
   return 'Crater Camp (no bunk yet)';
@@ -539,7 +539,7 @@ function tabJoin() {
 
     <h3>Where you can live</h3>
     <ul class="rules">
-      <li><b>Dorm.</b> Bunks go to the highest-ranked colonists, so earn points to keep yours.</li>
+      <li><b>Dorm.</b> Bunks go to the highest-ranked colonists. The top 4 get a suite, the next 8 a standard bunk, the rest a basic one.</li>
       <li><b>Crater Camp.</b> Out of bunks? You wait outside until you climb the ranking or the next module is built.</li>
       <li><b>Pods.</b> Open at ${R.podsUnlockAt} colonists. This week's top ${R.pods} get a private pod.</li>
       <li><b>Apartments.</b> Open on day ${R.apartmentsUnlockDay}. The all-time top ${R.apartments} live here.</li>
