@@ -554,7 +554,7 @@ function tabJoin() {
       <li>Every number is real and comes from Instagram.</li>
       <li>Points, votes and homes are never for sale. Anything paid has a SPONSOR sign.</li>
       <li>Handles are checked before they appear. No hate, no ads, nothing about kids. Ask and we take you out.</li>
-      <li>This colony is made with AI.</li>
+      <li>This colony is made with love and intent.</li>
     </ul>`;
 }
 
