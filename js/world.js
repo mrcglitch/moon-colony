@@ -241,11 +241,29 @@ const STATIONS = {
   farm: { x: 258, step: -13 }, // next to the oxygen tank
   chef: { x: 204, step: -18 },
   comms: { x: 124, step: 16 },
-  miner: { x: 404, step: 18, dy: 9 },
+  miner: { x: 404, step: 18, dy: 9 }, // starting spot only: miners roam between dig spots
   build: { x: 524, step: 16 },
 };
 
+function drawKitchenChef(c, a, t) {
+  const x = Math.round(a.x), f = Math.round(a.y), kx = L.DORM_X + 36, k = Math.floor(t / 280) % 2;
+  drawPerson(c, x, f, a.lk, -1, 0, false);
+  // ladle in the pot, stirring
+  R(c, x - 1, f - 8, 1, 2, a.lk.skin);
+  R(c, kx + 14 + k * 2, f - 20, 1, 8, '#b6c0d3'); R(c, x - 6 + k, f - 11 + k, 6, 1, '#b6c0d3'); // arm + handle
+  // flame under the pot and steam rising
+  for (let i = 0; i < 5; i++) P(c, kx + 8 + i * 2, f - 14 - ((Math.floor(t / 90) + i) % 3 === 0 ? 1 : 0), i % 2 ? '#ffd23d' : '#ff7a2a');
+  for (let n = 0; n < 4; n++) {
+    const ph = ((t / 260) + n * 2.1) % 8;
+    c.globalAlpha = 0.65 * (1 - ph / 8);
+    P(c, kx + 12 + n * 2 + Math.round(Math.sin(t / 300 + n)), f - 21 - ph, '#ffffff');
+    c.globalAlpha = 1;
+  }
+  if (Math.floor(t / 1700) % 3 === 0 && (t % 1700) < 500) { P(c, kx + 24, f - 24, '#ffd23d'); P(c, kx + 25, f - 25, '#ff9a3c'); } // a little taste-test sparkle
+}
+
 function drawDuty(c, a, t) {
+  if (a.kitchen) return drawKitchenChef(c, a, t);
   const x = Math.round(a.x), y = Math.round(a.y), d = a.duty;
   const k = Math.floor(t / 260) % 2, dir = a.dir || 1;
   const sx = dir > 0 ? x + 9 : x - 2;
@@ -298,11 +316,39 @@ function drawDuty(c, a, t) {
       drawSuited(c, x, y, a.lk, 0);
       R(c, x + 10, y - 9, 1, 9, '#7f8aa2'); R(c, x + 8, y - 10, 5, 2, '#b6c0d3'); P(c, x + 10, y - 12, k ? '#ff5d6c' : '#7f2a35');
       break;
-    case 'miner':
-      drawSuited(c, x, y, a.lk, k);
-      R(c, x + 8, y - (k ? 8 : 5), 1, 5, '#9a6a3a'); R(c, x + 7, y - (k ? 9 : 6), 3, 1, '#b6c0d3');
-      R(c, x + 12, y - 2, 4, 2, '#7f8aa2'); P(c, x + 14, y - 3, '#b6c0d3');
+    case 'miner': {
+      const h = a.dig, f = dir > 0 ? 1 : -1;
+      const digging = h && h.state === 'dig';
+      const swing = digging ? Math.floor(t / 230) % 2 : 0;
+      drawSuited(c, x, y, a.lk, a.frame && !digging ? 1 : 0);
+      // helmet lamp
+      P(c, x + 4, y - 15, '#ffe9a0');
+      // shovel: raised, then driven into the ground
+      const hx = f > 0 ? x + 9 : x - 2, bx = f > 0 ? x + 14 : x - 7;
+      if (swing) { for (let i = 0; i < 6; i++) P(c, hx + f * i, y - 11 + i * 1.5, '#9a6a3a'); R(c, bx - (f > 0 ? 0 : 1), y - 2, 3, 2, '#b6c0d3'); }
+      else { R(c, hx + (f > 0 ? 0 : 0), y - 16, 1, 12, '#9a6a3a'); R(c, hx - 1, y - 5, 3, 2, '#b6c0d3'); }
+      if (h && h.q) {
+        const q = h.q, qx = Math.round(q.x), qy = Math.round(q.y);
+        if (h.state === 'dig' || h.state === 'gem' || h.state === 'take') {
+          // the hole and a pile of dirt
+          R(c, qx - 5, qy, 10, 2, '#4a4658'); R(c, qx - 3, qy + 1, 6, 1, '#2b2838');
+          const hgt = Math.round(3 * (h.state === 'dig' ? q.n : 1));
+          for (let i = 0; i < hgt; i++) R(c, qx + 5 - i, qy - 1 - i, 1 + i * 2 > 4 ? 4 : 1 + i * 2, 1, '#8a7a68');
+        }
+        if (h.state === 'dig' && swing === 0) for (let i = 0; i < 5; i++) { const kk = (t / 230) % 1; P(c, qx + Math.cos(i * 1.4) * (3 + kk * 6), qy - 2 - Math.sin(kk * 3.1) * 6 - i % 2, '#a09484'); }
+        const gc = [['#4de1ff', '#c8f6ff'], ['#ff5d9e', '#ffc2dc'], ['#5bd46a', '#c4f5c9'], ['#ffd23d', '#fff0a0']][h.gem || 0];
+        const gemAt = (gx, gy) => { P(c, gx, gy - 2, gc[1]); R(c, gx - 1, gy - 1, 3, 1, gc[0]); R(c, gx - 2, gy, 5, 1, gc[0]); R(c, gx - 1, gy + 1, 3, 1, gc[0]); P(c, gx, gy + 2, gc[0]); };
+        if (h.state === 'gem') {
+          const e = Math.min(1, (t - h.t0) / 900);
+          gemAt(qx, qy - 3 - Math.round(e * 9) - Math.round(Math.sin(t / 120)));
+          if (Math.floor(t / 150) % 2) { P(c, qx - 4, qy - 10, '#ffffff'); P(c, qx + 4, qy - 12, '#ffffff'); }
+        } else if (h.state === 'take') {
+          const e = Math.min(1, (t - h.t0) / 500);
+          gemAt(Math.round(qx + (x + 4 - qx) * e), Math.round(qy - 12 + (y - 12 - (qy - 12)) * e));
+        }
+      }
       break;
+    }
     case 'build':
       drawSuited(c, x, y, a.lk, k ? 1 : 0);
       R(c, x + 8, y - (k ? 11 : 6), 1, 4, '#b6c0d3'); R(c, x + 7, y - (k ? 12 : 7), 3, 1, '#7f8aa2');
@@ -312,6 +358,15 @@ function drawDuty(c, a, t) {
     default: drawSuited(c, x, y, a.lk, 0);
   }
 }
+
+// the light on each floor: lamp colour and a soft tint over the room
+const MOODS = [
+  { lamp: '#bfeaff', tint: '#4de1ff', a: 0.07 },  // command: cool screens
+  { lamp: '#ffd08a', tint: '#ff9a3c', a: 0.13 },  // galley: warm kitchen
+  { lamp: '#e6c8ff', tint: '#b48cff', a: 0.12 },  // lounge: purple dusk
+  { lamp: '#d4ffc9', tint: '#5bd46a', a: 0.10 },  // greenhouse
+  { lamp: '#ffb0d0', tint: '#ff5d9e', a: 0.11 },  // arcade pink
+];
 
 // ---- little pictures on the wall, one per person, from their job -------------
 const ICONS = {
@@ -742,10 +797,11 @@ export class World {
     R(c, x0 + w - 3, yT, 3, H, PAL.m2);
     for (let x = x0 + 4; x < x0 + w - 3; x += 8) P(c, x, yT + 1, PAL.m4);
     // lamps
+    const mood = MOODS[i % MOODS.length];
     for (const lx of [x0 + 56, x0 + 150]) {
-      R(c, lx, yT + 3, 7, 1, PAL.lamp);
-      c.globalAlpha = 0.035;
-      for (let k = 0; k < 14; k++) R(c, lx + 3 - k, yT + 4 + k, k * 2 + 1, 1, PAL.lamp);
+      R(c, lx, yT + 3, 7, 1, mood.lamp);
+      c.globalAlpha = 0.07;
+      for (let k = 0; k < 14; k++) R(c, lx + 3 - k, yT + 4 + k, k * 2 + 1, 1, mood.lamp);
       c.globalAlpha = 1;
     }
     // porthole
@@ -757,6 +813,8 @@ export class World {
     // 8 bunks per floor: four frames of two beds. Better beds for higher ranks.
     this.drawBeds(c, i, x0, yT, yB, i === 0 ? 2 : 4);
     this.drawGallery(c, i, x0, yT);
+    // each floor has its own light: a soft tint over the whole room
+    c.globalAlpha = mood.a; R(c, x0 + 3, yT + 3, L.DORM_W - 6, L.MOD_H - 7, mood.tint); c.globalAlpha = 1;
   }
 
   // bunk frames: two on the left wall, two on the right, each frame is one bunk (a stack of beds)
@@ -812,10 +870,21 @@ export class World {
 
   drawProps(c, name, i, x0, yT, yB) {
     const f = yB - 4; // floor top
-    const kinds = ['COMMAND', 'BUNK ROOM', 'MESS HALL', 'GREENHOUSE', 'LAB', 'RADIO ROOM', 'WORKSHOP', 'MED BAY', 'GYM', 'OBSERVATORY', 'ARCADE', 'LIBRARY'];
+    const kinds = ['COMMAND', 'GALLEY', 'BUNK ROOM', 'MESS HALL', 'GREENHOUSE', 'LAB', 'RADIO ROOM', 'WORKSHOP', 'MED BAY', 'GYM', 'OBSERVATORY', 'ARCADE', 'LIBRARY'];
     let k = kinds.find((kk) => name.includes(kk)) || kinds[i % kinds.length];
     const X = x0 + 36;
     switch (k) {
+      case 'GALLEY': { // the kitchen: counter, stove with a pot, hood, shelf of jars, fridge, hanging pans
+        R(c, X + 2, f - 10, 62, 10, PAL.m3); R(c, X + 2, f - 10, 62, 1, PAL.m4);           // counter
+        R(c, X + 6, f - 14, 16, 4, '#2b3550'); R(c, X + 6, f - 14, 16, 1, '#4a5a7a');      // stove top
+        R(c, X + 9, f - 19, 10, 5, PAL.m5); R(c, X + 9, f - 19, 10, 1, '#e6ebf3'); R(c, X + 7, f - 17, 2, 1, PAL.m5); R(c, X + 19, f - 17, 2, 1, PAL.m5); // pot
+        R(c, X + 4, f - 30, 20, 3, PAL.m3); R(c, X + 8, f - 33, 12, 3, PAL.m2);            // hood
+        R(c, X + 28, f - 28, 26, 2, PAL.m4);                                              // shelf
+        ['#ff5d6c', '#ffd23d', '#5bd46a', '#4da3ff', '#ff9a3c'].forEach((col, n) => { R(c, X + 30 + n * 5, f - 33, 4, 5, col); R(c, X + 30 + n * 5, f - 33, 4, 1, '#ffffff'); });
+        for (let n = 0; n < 3; n++) { R(c, X + 30 + n * 9, f - 24, 1, 4, PAL.m3); R(c, X + 28 + n * 9, f - 20, 5, 3, PAL.m4); R(c, X + 29 + n * 9, f - 19, 3, 1, PAL.m2); } // hanging pans
+        R(c, X + 56, f - 24, 10, 24, '#e6ebf3'); R(c, X + 56, f - 24, 10, 1, '#ffffff'); R(c, X + 56, f - 12, 10, 1, '#8d96a8'); R(c, X + 63, f - 20, 1, 4, '#8d96a8'); R(c, X + 63, f - 9, 1, 4, '#8d96a8');
+        break;
+      }
       case 'COMMAND':
         R(c, X + 4, f - 11, 52, 2, PAL.m4); R(c, X + 6, f - 9, 2, 9, PAL.m2); R(c, X + 52, f - 9, 2, 9, PAL.m2);
         for (let s = 0; s < 3; s++) { const sx = X + 8 + s * 16; R(c, sx, f - 25, 13, 10, PAL.m1); R(c, sx + 1, f - 24, 11, 8, PAL.o2d); R(c, sx + 2, f - 22, 6, 1, PAL.o2); R(c, sx + 2, f - 20, 8, 1, PAL.o2); R(c, sx + 5, f - 15, 3, 4, PAL.m2); }
@@ -1050,6 +1119,30 @@ export class World {
     if (vis >= 9) P(c, x + jx, y - vis + 7, '#0b0e1a');
   }
 
+  // ---- the miner: digs here and there in front of the base and collects gems ----
+  digStep(a, t, dt) {
+    if (!this.digSpots) this.digSpots = [0, 1, 2, 3, 4, 5].map((k) => ({ x: L.DORM_X + 20 + k * 52, y: this.G + 8 + [2, 9, 4, 11, 6, 13][k], n: 0 }));
+    const h = a.dig || (a.dig = { state: 'idle', t0: t, gems: 0 });
+    if (h.state === 'idle') {
+      if (t - h.t0 < 500) return;
+      let q; do { q = this.digSpots[Math.floor(Math.random() * this.digSpots.length)]; } while (q === h.q && this.digSpots.length > 1);
+      h.q = q; q.n = 0; h.side = a.x < q.x ? -1 : 1; h.tx = q.x + h.side * 11; h.ty = q.y + 1; h.state = 'walk';
+    } else if (h.state === 'walk') {
+      const dx = h.tx - a.x, dy = h.ty - a.y, d = Math.hypot(dx, dy);
+      if (d < 1.2) { h.state = 'dig'; h.t0 = t; a.frame = 0; return; }
+      const sp = 0.03 * dt;
+      a.x += (dx / d) * Math.min(sp, d); a.y += (dy / d) * Math.min(sp, d);
+      if (Math.abs(dx) > 0.5) a.dir = dx > 0 ? 1 : -1;
+      a.ft += dt; if (a.ft > 140) { a.ft = 0; a.frame ^= 1; }
+    } else {
+      a.frame = 0; a.dir = h.side > 0 ? -1 : 1;
+      const e = t - h.t0;
+      if (h.state === 'dig') { h.q.n = Math.min(1, e / 2400); if (e > 2400) { h.state = 'gem'; h.t0 = t; h.gem = h.gems++ % 4; } }
+      else if (h.state === 'gem' && e > 1000) { h.state = 'take'; h.t0 = t; }
+      else if (h.state === 'take' && e > 500) { h.state = 'idle'; h.t0 = t; }
+    }
+  }
+
   // ---- little conversations ------------------------------------------------
   tickChats(t, dt) {
     this.chatT = (this.chatT == null ? 2500 : this.chatT) - dt;
@@ -1098,12 +1191,19 @@ export class World {
       const lk = looksFor(col.handle, col.role);
       const a = { c: col, lk, kind: h.kind, dir: rr() < 0.5 ? -1 : 1, frame: 0, ft: 0, pause: rr() * 3000, speed: 0.008 + rr() * 0.01 };
       const duty = (!col.founder && (h.kind === 'dorm' || h.kind === 'camp')) ? (col.look === 'fighter' ? 'fighter' : dutyFor(col.role)) : null; // the Commander stays at the command desk
+      if (duty === 'chef' && m.modules > 1) { // the chef cooks in the galley on the second floor
+        a.duty = 'chef'; a.kitchen = true; a.static = true; a.dir = -1;
+        a.x = L.DORM_X + 36 + 22; a.y = this.modY(1).yB - 4;
+        this.actors.push(a);
+        continue;
+      }
       if (duty) {
         const st = STATIONS[duty];
         const n = (this._duty[duty] = (this._duty[duty] || 0) + 1) - 1;
         a.duty = duty; a.roam = !!st.roam;
         a.fighter = duty === 'fighter';
-        if (h.kind === 'dorm' && !a.fighter) { // off shift they sleep and hang around in their own room
+        a.miner = duty === 'miner';
+        if (h.kind === 'dorm' && !a.fighter && !a.miner) { // off shift they sleep and hang around in their own room
           const lv = h.count > 8 ? 4 : 2;
           a.hx = this.bedX(L.DORM_X, Math.floor(h.slot / lv)) + 3 + rr() * 6;
           a.hy = this.modY(h.module).yB - 4;
@@ -1278,8 +1378,9 @@ export class World {
         else if (on && a.off) { a.x = a.stX; a.y = a.stY; a.off = false; a.chT = t; }
       }
       if (a.fighter) this.huntStep(a, t, dt);
+      if (a.miner) this.digStep(a, t, dt);
       if (a.roam && !a.off) a.y = G + 3 + Math.round(5 * (1 + Math.sin(t / 1500 + a.sw)));
-      if (!a.static && !a.off && !a.chat && !a.fighter) {
+      if (!a.static && !a.off && !a.chat && !a.fighter && !a.miner) {
         if (a.pause > 0) a.pause -= dt;
         else {
           a.x += a.dir * a.speed * dt;

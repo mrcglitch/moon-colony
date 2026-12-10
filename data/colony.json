@@ -25,7 +25,10 @@
     "apartments": 4,
     "beaconFollowersPerSegment": 100
   },
-  "moduleNames": [],
+  "moduleNames": [
+    "command",
+    "galley"
+  ],
   "colonists": [
     {
       "handle": "mooncolony1",

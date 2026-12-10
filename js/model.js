@@ -24,9 +24,9 @@ export function buildModel(d) {
   const slug = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20);
   const cols = (d.colonists || []).map((c, i) => ({
     ...c,
-    // Until we know someone's Instagram handle, they are listed by first name and not linked.
+    // People are shown by name. Their Instagram handle (when we know it) is only used for the link on their card.
     known: !!cleanHandle(c.handle),
-    label: cleanHandle(c.handle) ? '@' + cleanHandle(c.handle) : String(c.name || '').trim().slice(0, 24),
+    label: String(c.name || '').trim().slice(0, 24) || (cleanHandle(c.handle) ? '@' + cleanHandle(c.handle) : 'Colonist'),
     handle: cleanHandle(c.handle) || slug(c.name),
     role: String(c.role || 'Colonist').slice(0, 40),
     look: c.look ? String(c.look).slice(0, 20) : '',
