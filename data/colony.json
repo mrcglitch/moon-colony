@@ -18,11 +18,11 @@
     "sharesPerCanister": 10,
     "canisterOxygen": 5,
     "beaconSegments": 20,
-    "beaconPointsPerSegment": 100,
     "podsUnlockAt": 50,
     "pods": 10,
     "apartmentsUnlockDay": 14,
-    "apartments": 4
+    "apartments": 4,
+    "beaconFollowersPerSegment": 100
   },
   "moduleNames": [],
   "colonists": [
@@ -227,7 +227,7 @@
   "log": [
     {
       "day": 1,
-      "text": "19 colonists moved in and the colony reached 18 followers. Only 6 bunks, so 14 are sleeping in Crater Camp. 2 more follows build the next module. Beacon: 3 of 20 segments."
+      "text": "19 colonists moved in and the colony reached 18 followers. Only 6 bunks, so 14 are sleeping in Crater Camp. 2 more follows build the next module. The Beacon needs 100 followers per segment: 2,000 to finish it."
     },
     {
       "day": 0,

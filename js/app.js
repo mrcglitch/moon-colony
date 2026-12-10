@@ -86,6 +86,7 @@ function makeDemo() {
     day: 15,
     stats: { followers: last.followers > 180 ? 130 : last.followers, shares: s },
     oxygen: { level: last.oxygen, dailyDrop: 5 },
+    rules: { beaconFollowersPerSegment: 15 },
     colonists,
     history,
     shops: [{ name: 'Orbit Coffee', handle: 'demo.shop', sponsor: true }],
@@ -458,7 +459,7 @@ function tabData() {
     <h3>NEXT MODULE</h3>
     ${bar(M.nextProgress, M.followsPerModule)}<small class="dim">${M.nextProgress} / ${M.followsPerModule} follows · ${M.followsPerModule - M.nextProgress} to module ${M.modules + 1}</small>
     <h3>THE BEACON</h3>
-    ${bar(M.beacon, M.beaconMax, 'var(--o2)')}<small class="dim">${M.beacon} / ${M.beaconMax} segments · ${M.colonyPoints} colony points · finish it to signal Earth and go home</small>
+    ${bar(M.beacon, M.beaconMax, 'var(--o2)')}<small class="dim">${M.beacon} / ${M.beaconMax} segments · ${M.beaconNext} / ${M.R.beaconFollowersPerSegment} followers to the next · finish it to signal Earth and go home</small>
     <h3>UNLOCKS</h3>
     ${bar(Math.min(M.residents.length, M.podsUnlockAt), M.podsUnlockAt, 'var(--pink)')}<small class="dim">${M.podsOpen ? 'Pods are open: weekly top 10 move out of the dorm' : `Pods open at ${M.podsUnlockAt} colonists (${M.residents.length} now)`}</small>
     ${bar(Math.min(M.day, M.aptsUnlockDay), M.aptsUnlockDay, 'var(--pink)')}<small class="dim">${M.aptsOpen ? 'Apartments are open: all-time top 4 live there' : `Apartments open on day ${M.aptsUnlockDay} (day ${M.day} now)`}</small>
@@ -524,9 +525,9 @@ function tabJoin() {
         <small>Oxygen is at ${Math.round(M.oxygen)}%. About ${daysLeft} days of air left.</small>
       </div>
       <div class="build-row">
-        <div class="flow"><span>Everyone's points</span><i>→</i><span>The Beacon</span></div>
+        <div class="flow"><span>${R.beaconFollowersPerSegment} followers</span><i>→</i><span>1 Beacon segment</span></div>
         ${bar(M.beacon, M.beaconMax, 'var(--o2)')}
-        <small>${M.beacon} of ${M.beaconMax} segments. Next segment: ${M.beaconNext} of ${R.beaconPointsPerSegment} points. Finish it, signal Earth, and we all go home.</small>
+        <small>${M.beacon} of ${M.beaconMax} segments. Next segment: ${M.beaconNext} of ${R.beaconFollowersPerSegment} followers. It takes ${R.beaconFollowersPerSegment * M.beaconMax} followers to finish it, signal Earth, and take us all home. Tell everyone you know.</small>
       </div>
     </div>
 

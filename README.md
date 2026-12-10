@@ -32,7 +32,7 @@ The site works out the rest itself:
 - Bunks fill in join order; anyone without a bunk waits in Crater Camp
 - Pods open at `podsUnlockAt` colonists and go to this week's top `pods`
 - Apartments open on `apartmentsUnlockDay` and go to the all-time top `apartments`
-- Beacon segments = total colony points ÷ `beaconPointsPerSegment`
+- Beacon segments = followers ÷ `beaconFollowersPerSegment` (100), so the full tower takes `beaconSegments` × 100 followers
 
 ## House rules
 

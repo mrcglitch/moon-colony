@@ -8,7 +8,7 @@ export const DEFAULT_RULES = {
   sharesPerCanister: 10,
   canisterOxygen: 5,
   beaconSegments: 20,
-  beaconPointsPerSegment: 100,
+  beaconFollowersPerSegment: 100,
   podsUnlockAt: 50,
   pods: 10,
   apartmentsUnlockDay: 14,
@@ -40,7 +40,7 @@ export function buildModel(d) {
   const shares = Number(d.stats?.shares) || 0;
   const modules = Math.max(1, Math.min(R.maxModules, 1 + Math.floor(followers / R.followsPerModule)));
   const colonyPoints = residents.reduce((s, c) => s + c.points.all, 0);
-  const beacon = Math.min(R.beaconSegments, Math.floor(colonyPoints / R.beaconPointsPerSegment));
+  const beacon = Math.min(R.beaconSegments, Math.floor(followers / R.beaconFollowersPerSegment));
   const day = Number(d.day) || 0;
   const podsOpen = residents.length >= R.podsUnlockAt;
   const aptsOpen = day >= R.apartmentsUnlockDay;
@@ -83,7 +83,7 @@ export function buildModel(d) {
     oxygen: Math.max(0, Math.min(100, Number(d.oxygen?.level ?? 100))),
     dailyDrop: Number(d.oxygen?.dailyDrop ?? 5),
     colonyPoints, beacon, beaconMax: R.beaconSegments,
-    beaconNext: colonyPoints % R.beaconPointsPerSegment,
+    beaconNext: followers % R.beaconFollowersPerSegment,
     arrivals,
     newToday: day > 0 ? (byDay.get(day) || []) : [],
     podsOpen, podCount: R.pods, podsUnlockAt: R.podsUnlockAt,
