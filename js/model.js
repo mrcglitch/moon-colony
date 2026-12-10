@@ -20,9 +20,13 @@ export const MODULE_NAMES = ['COMMAND', 'BUNK ROOM', 'MESS HALL', 'GREENHOUSE', 
 
 export function buildModel(d) {
   const R = { ...DEFAULT_RULES, ...(d.rules || {}) };
+  const slug = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20);
   const cols = (d.colonists || []).map((c, i) => ({
     ...c,
-    handle: cleanHandle(c.handle),
+    // Until we know someone's Instagram handle, they are listed by first name and not linked.
+    known: !!cleanHandle(c.handle),
+    label: cleanHandle(c.handle) ? '@' + cleanHandle(c.handle) : String(c.name || '').trim().slice(0, 24),
+    handle: cleanHandle(c.handle) || slug(c.name),
     role: String(c.role || 'Colonist').slice(0, 40),
     fact: String(c.fact || '').slice(0, 140),
     joined: Number(c.joined) || 0,

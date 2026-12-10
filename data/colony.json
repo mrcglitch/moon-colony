@@ -2,14 +2,14 @@
   "name": "Moon Colony 01",
   "handle": "mooncolony1",
   "season": 1,
-  "day": 0,
-  "updated": "2026-12-09",
+  "day": 1,
+  "updated": "2026-12-10",
   "stats": {
-    "followers": 0,
-    "shares": 0
+    "followers": 2,
+    "shares": 6
   },
   "oxygen": {
-    "level": 100,
+    "level": 95,
     "dailyDrop": 5
   },
   "rules": {
@@ -32,14 +32,197 @@
       "fact": "Landed first. Talks to the plants.",
       "joined": 0,
       "founder": true,
-      "points": { "week": 0, "all": 0 }
+      "points": {
+        "week": 0,
+        "all": 0
+      }
+    },
+    {
+      "name": "Emmanuel",
+      "role": "Astrogeologist",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "Carter",
+      "role": "Base repair",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "neegy",
+      "role": "Comfort officer",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "Jacob",
+      "role": "Communications support",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "Mari",
+      "role": "Armorer",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "Oli",
+      "role": "Repair technician",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "Brady",
+      "role": "Therapist",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "Lexton",
+      "role": "Captain",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "Josh",
+      "role": "Chef",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "Jhet",
+      "role": "Janitor",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "Dan",
+      "role": "Solar panel maker",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "Logan",
+      "role": "Scientist",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "Rayan",
+      "role": "Black market seller",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "Sam",
+      "role": "AI artist",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "AJ",
+      "role": "Engineer",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "Brycen",
+      "role": "Elon Musk?",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "Brodrick",
+      "role": "Empanadas shop owner",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
+    },
+    {
+      "name": "Gaara",
+      "role": "Builder",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
     }
   ],
   "shops": [],
   "history": [
-    { "day": 0, "followers": 0, "oxygen": 100, "colonists": 1 }
+    {
+      "day": 0,
+      "followers": 2,
+      "oxygen": 100,
+      "colonists": 1
+    },
+    {
+      "day": 1,
+      "followers": 2,
+      "oxygen": 95,
+      "colonists": 19
+    }
   ],
   "log": [
-    { "day": 0, "text": "Landing day. One module. One colonist. 100% oxygen." }
+    {
+      "day": 1,
+      "text": "18 colonists moved in. Only 6 bunks. 13 are sleeping in Crater Camp. Beacon: 3 of 20 segments."
+    },
+    {
+      "day": 0,
+      "text": "Landing day. One module. One colonist. 100% oxygen."
+    }
   ]
 }

@@ -220,7 +220,7 @@ function drawLabels() {
     const head = a.y - 10;
     const stagger = a.kind === 'dorm' && a.c.home.slot % 2 ? 14 : 0;
     const p = toScreen(a.x + 2.5, head);
-    const text = (isNew ? 'NEW · @' : '@') + a.c.handle;
+    const text = (isNew ? 'NEW · ' : '') + a.c.label;
     tag(text, p.x, p.y - 14 - stagger - (isSel ? 12 : 0), {
       size: isSel ? 14 : 12,
       weight: isSel ? 700 : 600,
@@ -317,7 +317,7 @@ function search(q) {
     return;
   }
   const h = cleanHandle(q).toLowerCase();
-  const c = M.cols.find((cc) => cc.handle.toLowerCase() === h) || M.cols.find((cc) => cc.handle.toLowerCase().includes(h));
+  const c = M.cols.find((cc) => cc.handle.toLowerCase() === h) || M.cols.find((cc) => cc.handle.toLowerCase().includes(h)) || M.cols.find((cc) => String(cc.name || '').toLowerCase().replace(/[^a-z0-9]/g, '') === h);
   if (c) {
     select(c);
     try { localStorage.setItem(DEMO ? 'mc_handle_demo' : 'mc_handle', c.handle); } catch {}
@@ -349,7 +349,7 @@ function moveInLine() {
 
 function rankRow(c, i, mode) {
   const pts = mode === 'all' ? c.points.all : c.points.week;
-  return `<button class="row" data-h="${esc(c.handle)}"><span class="n">${i}</span><span class="who"><b>@${esc(c.handle)}</b><small>${esc(c.role.toUpperCase())} · ${esc(homeShort(M, c))}</small></span><span class="pts">${pts}</span></button>`;
+  return `<button class="row" data-h="${esc(c.handle)}"><span class="n">${i}</span><span class="who"><b>${esc(c.label)}</b><small>${esc(c.role.toUpperCase())} · ${esc(homeShort(M, c))}</small></span><span class="pts">${pts}</span></button>`;
 }
 
 function cardHtml(c) {
@@ -357,7 +357,7 @@ function cardHtml(c) {
   const nextTxt = lv.next ? `${lv.next[1] - c.points.all} pts to ${lv.next[0]}` : 'Top level';
   const rank = c.founder ? 'FOUNDER' : `#${M.rankWeek.get(c)} THIS WEEK · #${M.rankAll.get(c)} ALL TIME`;
   return `<div class="card">
-    <div class="card-top"><a class="handle" href="${igUrl(c.handle)}" target="_blank" rel="noopener">@${esc(c.handle)}</a><span class="lvl">${c.founder ? '★ FOUNDER' : lv.name}</span></div>
+    <div class="card-top">${c.known ? `<a class="handle" href="${igUrl(c.handle)}" target="_blank" rel="noopener">${esc(c.label)}</a>` : `<span class="handle">${esc(c.label)}</span>`}<span class="lvl">${c.founder ? '★ FOUNDER' : lv.name}</span></div>
     <div class="role">${esc(c.role.toUpperCase())}</div>
     ${c.fact ? `<p class="fact">“${esc(c.fact)}”</p>` : ''}
     <dl class="kv">
@@ -407,13 +407,13 @@ function tabCouncil() {
     return best ? { n, i, c: best } : null;
   }).filter(Boolean);
   return `
-    ${M.founder ? `<h3>FOUNDER</h3><button class="row" data-h="${esc(M.founder.handle)}"><span class="n">★</span><span class="who"><b>@${esc(M.founder.handle)}</b><small>${esc(M.founder.role.toUpperCase())} · M1</small></span></button>` : ''}
+    ${M.founder ? `<h3>FOUNDER</h3><button class="row" data-h="${esc(M.founder.handle)}"><span class="n">★</span><span class="who"><b>${esc(M.founder.label)}</b><small>${esc(M.founder.role.toUpperCase())} · M1</small></span></button>` : ''}
     <h3>COLONY COUNCIL · THIS WEEK</h3>
     <p class="hint">The top 5 colonists by this week's points. The council breaks ties when the comments are split.</p>
     <div class="list">${council.length ? council.map((c, i) => rankRow(c, i + 1, 'week')).join('') : '<p class="hint">Empty. The first colonists to score take the seats.</p>'}</div>
     <h3>MODULE LEADERS</h3>
     <p class="hint">Most points this week in each module. Leaders name their module.</p>
-    <div class="list">${leaders.length ? leaders.map((l) => `<button class="row" data-h="${esc(l.c.handle)}"><span class="n">M${l.i + 1}</span><span class="who"><b>@${esc(l.c.handle)}</b><small>leader · ${esc(l.n.toLowerCase())}</small></span><span class="pts">${l.c.points.week}</span></button>`).join('') : '<p class="hint">No leaders yet.</p>'}</div>`;
+    <div class="list">${leaders.length ? leaders.map((l) => `<button class="row" data-h="${esc(l.c.handle)}"><span class="n">M${l.i + 1}</span><span class="who"><b>${esc(l.c.label)}</b><small>leader · ${esc(l.n.toLowerCase())}</small></span><span class="pts">${l.c.points.week}</span></button>`).join('') : '<p class="hint">No leaders yet.</p>'}</div>`;
 }
 
 function chartLine(hist, key, color, maxY) {
@@ -482,7 +482,7 @@ function arrivalsHtml(limitDays = 5) {
     const more = g.list.length - shown.length;
     return `<div class="day-group">
       <div class="day-head">${g.day === M.day ? 'TODAY · ' : ''}DAY ${g.day} · ${g.list.length} moved in</div>
-      <div class="chips">${shown.map((c) => `<button class="chip ${g.day === M.day ? 'new' : ''}" data-h="${esc(c.handle)}">@${esc(c.handle)}</button>`).join('')}${more > 0 ? `<span class="chip">+${more} more</span>` : ''}</div>
+      <div class="chips">${shown.map((c) => `<button class="chip ${g.day === M.day ? 'new' : ''}" data-h="${esc(c.handle)}">${esc(c.label)}</button>`).join('')}${more > 0 ? `<span class="chip">+${more} more</span>` : ''}</div>
     </div>`;
   }).join('');
 }
