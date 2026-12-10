@@ -215,6 +215,10 @@ function drawSuited(c, x, y, lk, bob) {
 // Everyone has a bunk, but the job they asked for decides where you find them:
 // the guard patrols outside, the botanist tends a planter, the builder hammers
 // at the work site and so on. Jobs we don't recognise just stay home.
+const DESK_LINES = ['Writing today\'s caption...', 'Replying to comments...', 'Counting new followers!', 'Checking the oxygen...', 'Planning the next module'];
+const THERAPY = ['How are you feeling?', 'Tell me more...', 'Breathe in. Breathe out.', 'You\'re doing great', 'Home is coming'];
+const PATIENT = ['Moon dust everywhere...', 'I miss home.', 'Thanks, doc.', 'The bunk is small', 'When is the Beacon?'];
+const SMALLTALK = ['Nice day for it', 'Any news from Earth?', 'Beacon soon?', 'Did you eat?', 'Love this place'];
 const DUTIES = [
   ['guard', /armor|guard|security|soldier|police|defen|protect|warrior|fighter/],
   ['farm', /botan|farm|garden|plant|grow/],
@@ -231,10 +235,10 @@ export function dutyFor(role) {
 }
 // where each duty is done: anchor x, which way extra people spread, and patrol range
 const STATIONS = {
-  guard: { patrol: [70, 300] },
-  fighter: { patrol: [40, 290] },
+  guard: { patrol: [L.DORM_X - 6, L.DORM_X + L.DORM_W + 6], roam: true }, // up and down in front of the base
+  fighter: { patrol: [L.DORM_X - 36, L.DORM_X + L.DORM_W + 36] },
   janitor: { patrol: [196, 292] },
-  farm: { x: 168, step: -16 },
+  farm: { x: 258, step: -13 }, // next to the oxygen tank
   chef: { x: 204, step: -18 },
   comms: { x: 124, step: 16 },
   miner: { x: 404, step: 18, dy: 9 },
@@ -259,7 +263,7 @@ function drawDuty(c, a, t) {
       const gx = f > 0 ? x + 8 : x - 8; // flamethrower, pointing the way they face
       R(c, gx, t0 + 9, 8, 2, '#4a5064'); R(c, gx, t0 + 9, 8, 1, '#8d96a8');
       R(c, f > 0 ? gx : gx + 5, t0 + 11, 3, 2, '#b8741a');
-      const tip = f > 0 ? gx + 8 : gx - 1, firing = (t % 2600) < 1300;
+      const tip = f > 0 ? gx + 8 : gx - 1, firing = a.hunt && a.hunt.state === 'fire';
       if (firing) {
         for (let k = 0; k < 9; k++) {
           const fy = t0 + 9 + ((k + Math.floor(t / 70)) % 3 === 0 ? -1 : 0), fx = f > 0 ? tip + k : tip - k;
@@ -277,8 +281,8 @@ function drawDuty(c, a, t) {
       R(c, sx, y - 14, 1, 14, '#c9a56a'); R(c, sx - (dir > 0 ? 0 : 1), y - 1, 2, 1, '#e6ebf3');
       break;
     case 'farm':
-      R(c, x + 10, y - 2, 11, 2, '#7a4a2a');
-      for (let i = 0; i < 3; i++) { R(c, x + 12 + i * 3, y - 5 + ((k + i) % 2 ? 0 : 1), 1, 3, '#5bd46a'); P(c, x + 11 + i * 3, y - 5 + ((k + i) % 2 ? 0 : 1), '#3fa24e'); }
+      R(c, x + 10, y - 2, 14, 2, '#7a4a2a');
+      for (let i = 0; i < 4; i++) { const g = 1 + (Math.floor(t / 1100 + i * 1.7) % 4); R(c, x + 12 + i * 3, y - 2 - g, 1, g, '#5bd46a'); P(c, x + 11 + i * 3, y - 2 - g, '#3fa24e'); if (g > 2) P(c, x + 13 + i * 3, y - 2 - g, '#ff9ad1'); }
       drawSuited(c, x, y, a.lk, 0);
       R(c, x + 8, y - 5, 2, 2, '#4de1ff');
       if (Math.floor(t / 180) % 3 === 0) { P(c, x + 10, y - 4, '#a6f2ff'); P(c, x + 11, y - 3, '#a6f2ff'); }
@@ -307,6 +311,44 @@ function drawDuty(c, a, t) {
       break;
     default: drawSuited(c, x, y, a.lk, 0);
   }
+}
+
+// ---- little pictures on the wall, one per person, from their job -------------
+const ICONS = {
+  chef:    { c: ['#ffffff', '#8d96a8'], b: ['.xxx.', 'xxxxx', 'xxxxx', 'ooooo', 'ooooo'] },
+  plant:   { c: ['#5bd46a', '#b8741a'], b: ['x.x.x', '.xxx.', '..x..', '.ooo.', '.ooo.'] },
+  wrench:  { c: ['#b6c0d3', '#ffcf3d'], b: ['xx.xx', '.xxx.', '..o..', '..o..', '.ooo.'] },
+  flame:   { c: ['#ff7a2a', '#ffe9a0'], b: ['..x..', '.xxx.', 'xxoxx', 'xooox', '.xxx.'] },
+  cross:   { c: ['#35c4a0', '#ffffff'], b: ['.xxx.', 'xxoxx', 'xooox', 'xxoxx', '.xxx.'] },
+  mop:     { c: ['#6fb1ff', '#c9a56a'], b: ['..o..', '..o..', '..o..', '.xxx.', 'xxxxx'] },
+  antenna: { c: ['#ff5d6c', '#b6c0d3'], b: ['x.o.x', '.xox.', '..o..', '..o..', '.ooo.'] },
+  pick:    { c: ['#b6c0d3', '#9a6a3a'], b: ['.xxx.', 'x.o.x', '..o..', '..o..', '..o..'] },
+  star:    { c: ['#ffd23d', '#ffffff'], b: ['..x..', 'xxxxx', '.xxx.', 'xx.xx', 'x...x'] },
+  palette: { c: ['#ff5d9e', '#ffffff'], b: ['.xxx.', 'xoxxx', 'xxxox', 'xoxxx', '.xxx.'] },
+  crate:   { c: ['#b8741a', '#e0a24a'], b: ['xxxxx', 'xooox', 'xooox', 'xooox', 'xxxxx'] },
+  flask:   { c: ['#8a6cf0', '#6fe3ff'], b: ['..x..', '..x..', '.xxx.', 'xxoxx', 'xxxxx'] },
+  shield:  { c: ['#b6c0d3', '#ffd23d'], b: ['xxxxx', 'xooox', 'xooox', '.xox.', '..x..'] },
+  heart:   { c: ['#ff5d6c', '#ffffff'], b: ['.x.x.', 'xxxxx', 'xxxxx', '.xxx.', '..x..'] },
+};
+const ICON_FOR = [
+  [/chef|cook|baker|kitchen|empanada/, 'chef'], [/botan|farm|garden|plant/, 'plant'],
+  [/repair|fix|mechanic|technician|builder|build|engineer|construct|plumb|weld|solar|electric/, 'wrench'],
+  [/fight|alien|flame/, 'flame'], [/therap|medic|doctor|nurse|health|psych/, 'cross'],
+  [/janitor|clean|sweep/, 'mop'], [/communic|radio|antenna|signal|network|operator/, 'antenna'],
+  [/mine|miner|dig/, 'pick'], [/captain|commander|pilot/, 'star'], [/artist|paint|design|\bai\b|musician|poet/, 'palette'],
+  [/seller|market|shop|owner|trader|merchant/, 'crate'], [/scien|geolog|astro|lab|research|chem/, 'flask'],
+  [/armor|guard|security|soldier/, 'shield'],
+];
+function iconFor(col) {
+  const r = String(col.role || '').toLowerCase();
+  if (col.look === 'fighter') return 'flame';
+  for (const [re, n] of ICON_FOR) if (re.test(r)) return n;
+  return 'heart';
+}
+function drawIcon(c, x, y, name) {
+  const ic = ICONS[name] || ICONS.heart;
+  R(c, x, y, 7, 7, '#0b0e1a'); R(c, x + 1, y + 1, 5, 5, '#1c2347');
+  ic.b.forEach((row, ry) => { for (let rx = 0; rx < 5; rx++) { const ch = row[rx]; if (ch === 'x') P(c, x + 1 + rx, y + 1 + ry, ic.c[0]); else if (ch === 'o') P(c, x + 1 + rx, y + 1 + ry, ic.c[1]); } });
 }
 
 // ---- the world ---------------------------------------------------------------
@@ -457,9 +499,11 @@ export class World {
     }
     R(c, 0, G, W, 1, PAL.g4);
     // craters
+    this.craters = [];
     for (let i = 0; i < 16; i++) {
       const cx = Math.floor(r() * W), cy = G + 12 + Math.floor(r() * (H - G - 18));
       const rx = 6 + Math.floor(r() * 18), ry = Math.max(2, Math.round(rx * 0.32));
+      this.craters.push({ x: cx, y: cy, rx, ry });
       for (let dy = -ry - 2; dy <= ry + 2; dy++) {
         for (let dx = -rx - 3; dx <= rx + 3; dx++) {
           const e = (dx / rx) ** 2 + (dy / ry) ** 2;
@@ -586,19 +630,15 @@ export class World {
 
   drawCamp(c) {
     const G = this.G, x0 = L.CAMP_X;
-    // tent 1
-    for (let i = 0; i <= 10; i++) {
-      R(c, x0 + 4 + 10 - i, G - 14 + i, i * 2 + 1, 1, i < 3 ? PAL.orange : PAL.orangeD);
-      P(c, x0 + 4 + 10 - i, G - 14 + i, PAL.orange);
-    }
-    R(c, x0 + 3, G - 3, 23, 3, PAL.orangeD);
-    R(c, x0 + 13, G - 6, 3, 6, '#2a1b12');
-    // tent 2
-    for (let i = 0; i <= 8; i++) {
-      R(c, x0 + 30 + 8 - i, G - 11 + i, i * 2 + 1, 1, PAL.m4);
-      P(c, x0 + 30 + 8 - i + i * 2, G - 11 + i, PAL.m3);
-    }
-    R(c, x0 + 29, G - 2, 19, 2, PAL.m3);
+    // the crater bus: waits here until the next module has room
+    const bx = x0 + 6;
+    R(c, bx, G - 17, 46, 13, PAL.m4); R(c, bx, G - 17, 46, 2, '#e6ebf3');
+    R(c, bx, G - 8, 46, 3, PAL.orange); R(c, bx, G - 8, 46, 1, '#ffb25a');
+    for (let k = 0; k < 4; k++) { R(c, bx + 3 + k * 10, G - 14, 8, 5, '#2a3e66'); R(c, bx + 4 + k * 10, G - 13, 6, 2, PAL.o2); }
+    R(c, bx + 41, G - 15, 5, 11, '#2a3e66'); R(c, bx + 42, G - 14, 3, 5, PAL.o2); // door at the front
+    R(c, bx + 20, G - 20, 8, 3, PAL.m3); P(c, bx + 24, G - 22, PAL.red); // roof beacon
+    for (const wx of [bx + 7, bx + 33]) { disc(c, wx, G - 3, 4, '#15182a'); disc(c, wx, G - 3, 2, PAL.m3); }
+    R(c, bx - 3, G - 7, 3, 2, PAL.m2); // bumper
     // lamp post
     line(c, x0 + 54, G - 1, x0 + 54, G - 18, PAL.m3);
     R(c, x0 + 52, G - 20, 5, 2, PAL.lamp);
@@ -709,31 +749,33 @@ export class World {
       c.globalAlpha = 1;
     }
     // porthole
-    disc(c, x0 + 18, yT + 18, 6, PAL.m3);
-    disc(c, x0 + 18, yT + 18, 5, PAL.space[1]);
-    P(c, x0 + 16, yT + 16, PAL.star); P(c, x0 + 20, yT + 20, PAL.star2); P(c, x0 + 19, yT + 15, PAL.star);
-    P(c, x0 + 15, yT + 15, PAL.m4);
+    disc(c, x0 + 142, yT + 20, 6, PAL.m3);
+    disc(c, x0 + 142, yT + 20, 5, PAL.space[1]);
+    P(c, x0 + 140, yT + 18, PAL.star); P(c, x0 + 144, yT + 22, PAL.star2); P(c, x0 + 143, yT + 17, PAL.star);
+    P(c, x0 + 139, yT + 17, PAL.m4);
     this.drawProps(c, (name || '').toUpperCase(), i, x0, yT, yB);
     // 8 bunks per floor: four frames of two beds. Better beds for higher ranks.
-    this.drawBeds(c, i, x0 + 128, yT, yB, 15, i === 0 ? 2 : 4);
+    this.drawBeds(c, i, x0, yT, yB, i === 0 ? 2 : 4);
+    this.drawGallery(c, i, x0, yT);
   }
 
-  drawBeds(c, i, bx0, yT, yB, fw, levels) {
-    const base = this.m.bunkBase ? this.m.bunkBase(i) : i * 8;
+  // bunk frames: two on the left wall, two on the right, each frame is one bunk (a stack of beds)
+  bedX(x0, f) { return f < 2 ? x0 + 5 + f * 15 : x0 + L.DORM_W - 34 + (f - 2) * 15; }
+
+  drawBeds(c, i, x0, yT, yB, levels) {
+    const base = this.m.bunkBase ? this.m.bunkBase(i) : i * 8, fw = 15;
     for (let f = 0; f < 4; f++) {
-      const bx = bx0 + f * fw;
-      const suite = base + f * levels < 4; // this frame holds the top-ranked colonists
+      const bx = this.bedX(x0, f);
+      const suite = base + f * levels < 4;
       const post = suite ? '#e0b030' : PAL.m2;
       R(c, bx, yT + 11, 1, yB - 4 - (yT + 11), post);
       R(c, bx + fw - 1, yT + 11, 1, yB - 4 - (yT + 11), post);
       if (suite) {
-        // canopy with a fringe, a crown on top and a soft glow around the whole frame
         c.globalAlpha = 0.12; R(c, bx - 2, yT + 8, fw + 4, yB - yT - 12, '#b48cff'); c.globalAlpha = 1;
         R(c, bx, yT + 9, fw, 2, '#7a4cd6');
         for (let q = 0; q < fw; q += 3) P(c, bx + q, yT + 11, '#a07bf0');
         R(c, bx + 5, yT + 6, 5, 2, '#ffd23d'); P(c, bx + 5, yT + 5, '#ffd23d'); P(c, bx + 7, yT + 4, '#ffd23d'); P(c, bx + 9, yT + 5, '#ffd23d');
         P(c, bx + 7, yT + 7, '#ff5d9e');
-        // wall lamp
         P(c, bx + 7, yT + 14, '#fff2b8');
         c.globalAlpha = 0.18; R(c, bx + 5, yT + 13, 5, 3, '#ffe9a0'); c.globalAlpha = 1;
       }
@@ -741,22 +783,31 @@ export class World {
         const k = f * levels + lv, abs = base + k;
         const by = levels === 2 ? (lv === 0 ? yB - 10 : yB - 22) : yB - 8 - lv * 9;
         const bw = fw - 2;
-        if (abs < 4) { // suite
+        if (abs < 4) {
           R(c, bx + 1, by, bw, 2, '#e0b030');
           R(c, bx + 1, by - 3, bw, 3, '#6b3fc8'); R(c, bx + 1, by - 3, bw, 1, '#a07bf0');
           for (let q = 2; q < bw; q += 4) P(c, bx + q, by - 2, '#ffd23d');
           R(c, bx + 1, by - 5, 5, 2, PAL.white); R(c, bx + 7, by - 5, 5, 2, '#fff2b8');
-          R(c, bx + 1, by + 2, bw, 1, '#4de1ff'); // neon underglow
-        } else if (abs < 12) { // standard
+          R(c, bx + 1, by + 2, bw, 1, '#4de1ff');
+        } else if (abs < 12) {
           R(c, bx + 1, by, bw, 2, PAL.m3);
           R(c, bx + 1, by - 2, bw, 2, BLANKET[abs % BLANKET.length]);
           R(c, bx + 1, by - 3, 4, 2, PAL.white);
-        } else { // basic: bare grey cot
+        } else {
           R(c, bx + 1, by, bw, 1, PAL.m3);
           R(c, bx + 1, by - 1, bw, 1, '#8d96a8');
         }
       }
     }
+  }
+
+  // the wall between the bunks: one little picture for everyone who sleeps on this floor, from their job
+  drawGallery(c, i, x0, yT) {
+    const people = this.m.cols.filter((p) => p.home && p.home.kind === 'dorm' && p.home.module === i).sort((a, b) => a.home.slot - b.home.slot);
+    people.forEach((p, n) => {
+      const row = Math.floor(n / 11), col = n % 11;
+      drawIcon(c, x0 + 40 + col * 8, yT + 5 + row * 8, iconFor(p));
+    });
   }
 
   drawProps(c, name, i, x0, yT, yB) {
@@ -945,6 +996,91 @@ export class World {
     R(c, X - 2, G - Hh - 12, W + 4, 1, PAL.m3);
   }
 
+  // ---- the alien fighter: walks from crater to crater, an alien pops out, he burns it ----
+  huntStep(a, t, dt) {
+    const all = (this.craters || []).filter((q) => q.x > 20 && q.x < this.W - 20);
+    if (!all.length) return;
+    const mid = L.DORM_X + L.DORM_W / 2;
+    this.hunts = this.hunts || [...all].sort((p, q) => Math.abs(p.x - mid) - Math.abs(q.x - mid)).slice(0, 6);
+    const h = a.hunt || (a.hunt = { state: 'idle', t0: t, n: 0 });
+    if (h.state === 'idle') {
+      if (t - h.t0 < 600) return;
+      let q; do { q = this.hunts[Math.floor(Math.random() * this.hunts.length)]; } while (q === h.q && this.hunts.length > 1);
+      h.q = q; h.side = a.x < q.x ? -1 : 1;
+      h.tx = q.x + h.side * 22; h.ty = Math.min(this.H - 4, q.y + 3);
+      h.state = 'walk';
+    } else if (h.state === 'walk') {
+      const dx = h.tx - a.x, dy = h.ty - a.y, d = Math.hypot(dx, dy);
+      if (d < 1.5) { h.state = 'pop'; h.t0 = t; a.dir = h.side > 0 ? -1 : 1; a.frame = 0; return; }
+      const sp = 0.035 * dt;
+      a.x += (dx / d) * Math.min(sp, d); a.y += (dy / d) * Math.min(sp, d);
+      if (Math.abs(dx) > 0.5) a.dir = dx > 0 ? 1 : -1;
+      a.ft += dt; if (a.ft > 140) { a.ft = 0; a.frame ^= 1; }
+    } else {
+      a.frame = 0; a.dir = h.side > 0 ? -1 : 1;
+      const e = t - h.t0;
+      if (h.state === 'pop' && e > 900) { h.state = 'fire'; h.t0 = t; }
+      else if (h.state === 'fire' && e > 1500) { h.state = 'zap'; h.t0 = t; }
+      else if (h.state === 'zap' && e > 600) { h.state = 'idle'; h.t0 = t; h.n++; }
+    }
+  }
+  drawHuntAlien(c, a, t) {
+    const h = a.hunt; if (!h || !h.q || h.state === 'walk' || h.state === 'idle') return;
+    const e = t - h.t0, x = Math.round(h.q.x), y = Math.round(h.q.y);
+    if (h.state === 'zap') {
+      const k = e / 600;
+      for (let n = 0; n < 10; n++) {
+        const ang = n * 0.63 + 0.3, r = 2 + k * 9;
+        P(c, x + Math.cos(ang) * r, y - 4 + Math.sin(ang) * r * 0.8 + k * 3, n % 3 === 0 ? '#ffe9a0' : n % 3 === 1 ? '#ff7a2a' : '#6be06a');
+      }
+      return;
+    }
+    const vis = h.state === 'pop' ? Math.max(1, Math.round(10 * Math.min(1, e / 800))) : 10;
+    const jx = h.state === 'fire' ? (Math.floor(t / 60) % 2 ? 1 : -1) : 0;
+    const hot = h.state === 'fire' && Math.floor(t / 90) % 2;
+    const G1 = hot ? '#ff9a7a' : '#6be06a', G2 = hot ? '#d2553a' : '#3aa34a';
+    const rows = [
+      [-2, 1, G2], [2, 1, G2],                    // antenna tips
+      [-2, 1, G1], [2, 1, G1],                    // antennae
+      [-3, 7, G1], [-3, 7, G1], [-3, 7, G1], [-2, 5, G1], // head
+      [-1, 3, G2], [-1, 3, G2],                   // body
+    ];
+    rows.forEach(([ox, w, col], r) => { if (r < vis) R(c, x + ox + jx, y - vis + r, w, 1, col); });
+    if (vis >= 6) { const ey = y - vis + 4; R(c, x - 2 + jx, ey, 2, 2, '#0b0e1a'); R(c, x + 1 + jx, ey, 2, 2, '#0b0e1a'); P(c, x - 2 + jx, ey, '#ffffff'); P(c, x + 1 + jx, ey, '#ffffff'); }
+    if (vis >= 9) P(c, x + jx, y - vis + 7, '#0b0e1a');
+  }
+
+  // ---- little conversations ------------------------------------------------
+  tickChats(t, dt) {
+    this.chatT = (this.chatT == null ? 2500 : this.chatT) - dt;
+    if (this.chatT > 0) return;
+    this.chatT = 3500 + Math.random() * 4500;
+    const free = this.actors.filter((a) => a.kind === 'dorm' && !a.duty && !a.desk && !a.chat && !a.head);
+    if (free.length < 2) return;
+    const doc = free.filter((a) => /therap|medic|doctor|nurse|psych/i.test(a.c.role));
+    let leader = doc.length && Math.random() < 0.75 ? doc[Math.floor(Math.random() * doc.length)] : free[Math.floor(Math.random() * free.length)];
+    const mates = free.filter((a) => a !== leader && a.c.home.module === leader.c.home.module);
+    if (!mates.length) return;
+    const other = mates[Math.floor(Math.random() * mates.length)];
+    const end = t + 9000;
+    leader.therapist = /therap|medic|doctor|nurse|psych/i.test(leader.c.role);
+    leader.chat = { partner: other, leader, end, t0: t, talking: false, role: 'lead' };
+    other.chat = { partner: leader, leader, end, t0: t, talking: false, role: 'listen' };
+    other.pause = 0; other.frame = 0;
+  }
+  stepChat(a, t, dt) {
+    const ch = a.chat;
+    if (t > ch.end || !ch.partner.chat) { a.chat = null; ch.leader.therapist = ch.leader.therapist; return; }
+    if (ch.role === 'listen') { a.frame = 0; if (ch.leader.chat && ch.leader.chat.talking) { ch.talking = true; ch.t0 = ch.leader.chat.t0; a.dir = ch.partner.x > a.x ? 1 : -1; } return; }
+    const tx = Math.max(a.minX, Math.min(a.maxX, ch.partner.x + (a.x < ch.partner.x ? -11 : 11)));
+    if (Math.abs(a.x - tx) > 1) {
+      a.dir = tx > a.x ? 1 : -1; a.x += a.dir * 0.02 * dt; a.ft += dt; if (a.ft > 140) { a.ft = 0; a.frame ^= 1; }
+    } else {
+      a.frame = 0; a.dir = ch.partner.x > a.x ? 1 : -1;
+      if (!ch.talking) { ch.talking = true; ch.t0 = t; }
+    }
+  }
+
   // ---- actors -------------------------------------------------------------
   makeActors() {
     const { m, G } = this;
@@ -965,17 +1101,19 @@ export class World {
       if (duty) {
         const st = STATIONS[duty];
         const n = (this._duty[duty] = (this._duty[duty] || 0) + 1) - 1;
-        a.duty = duty;
-        if (h.kind === 'dorm') { // off shift they sleep and hang around in their own room
-          a.hx = L.DORM_X + 32 + h.slot * (h.count > 8 ? 10 : 19) + rr() * 4;
+        a.duty = duty; a.roam = !!st.roam;
+        a.fighter = duty === 'fighter';
+        if (h.kind === 'dorm' && !a.fighter) { // off shift they sleep and hang around in their own room
+          const lv = h.count > 8 ? 4 : 2;
+          a.hx = this.bedX(L.DORM_X, Math.floor(h.slot / lv)) + 3 + rr() * 6;
           a.hy = this.modY(h.module).yB - 4;
-          a.phase = rr() * 80;
+          a.phase = rr() * 60;
         }
         a.y = G + 4 + (st.dy || 0);
         if (st.patrol) {
           a.minX = st.patrol[0]; a.maxX = st.patrol[1];
           a.x = a.minX + ((n * 53) % (a.maxX - a.minX));
-          a.speed = 0.01 + rr() * 0.006;
+          a.speed = 0.01 + rr() * 0.006; a.sw = rr() * 6;
         } else {
           a.x = st.x + st.step * n;
           a.static = true;
@@ -986,12 +1124,14 @@ export class World {
       if (h.kind === 'dorm') {
         const { yB } = this.modY(h.module);
         a.minX = L.DORM_X + 28; a.maxX = L.DORM_X + L.DORM_W - 12;
-        a.x = L.DORM_X + 32 + h.slot * (h.count > 8 ? 10 : 19) + rr() * 4;
+        const lv = h.count > 8 ? 4 : 2;
+        a.x = this.bedX(L.DORM_X, Math.floor(h.slot / lv)) + 3 + rr() * 6;
         a.y = yB - 4;
+        if (col.founder) { a.desk = true; a.static = true; a.x = L.DORM_X + 62; a.dir = 1; } // the founder lives at the command desk
       } else if (h.kind === 'camp') {
         const row = Math.floor(h.idx / 6);
         if (row > 2) continue;
-        a.x = L.CAMP_X + 2 + (h.idx % 6) * 9; a.y = G + 4 + row * 8;
+        a.x = L.CAMP_X + 4 + (h.idx % 6) * 8; a.y = G + 4 + row * 8;
         a.static = true;
       } else if (h.kind === 'pod') {
         const { x, base } = this.podPos(h.idx);
@@ -1127,14 +1267,19 @@ export class World {
     if (low && blink) { c.globalAlpha = 0.25; R(c, L.TANK_X + 1, G - 68, 12, 62, PAL.red); c.globalAlpha = 1; }
 
     // actors
+    this.tickChats(t, dt);
+    this.bubbles = [];
     for (const a of this.actors) {
+      if (a.chat) this.stepChat(a, t, dt);
       // people with an outdoor job work a shift (about 60%), the rest of the time they are in their bunk room
       if (a.hx != null) {
-        const on = ((t / 1000) + a.phase) % 80 < 50;
-        if (!on && !a.off) { a.stX = a.x; a.stY = a.y; a.x = a.hx; a.y = a.hy; a.off = true; a.frame = 0; }
-        else if (on && a.off) { a.x = a.stX; a.y = a.stY; a.off = false; }
+        const on = ((t / 1000) + a.phase) % 60 < 16; // out for 16 seconds, back inside for 44
+        if (!on && !a.off) { a.stX = a.x; a.stY = a.y; a.x = a.hx; a.y = a.hy; a.off = true; a.frame = 0; a.chT = t; }
+        else if (on && a.off) { a.x = a.stX; a.y = a.stY; a.off = false; a.chT = t; }
       }
-      if (!a.static && !a.off) {
+      if (a.fighter) this.huntStep(a, t, dt);
+      if (a.roam && !a.off) a.y = G + 3 + Math.round(5 * (1 + Math.sin(t / 1500 + a.sw)));
+      if (!a.static && !a.off && !a.chat && !a.fighter) {
         if (a.pause > 0) a.pause -= dt;
         else {
           a.x += a.dir * a.speed * dt;
@@ -1152,12 +1297,28 @@ export class World {
         P(c, a.x + 3, a.y - 7, '#111');
         R(c, a.x, a.y - 6, 5, 3, a.lk.suit);
       } else if (a.duty && !a.off) {
+        if (a.chT != null) c.globalAlpha = Math.min(1, (t - a.chT) / 700);
         drawDuty(c, a, t);
+        c.globalAlpha = 1;
       } else if (a.kind === 'camp') {
         drawSuited(c, a.x, a.y, a.lk, (Math.floor(t / 600 + a.x) % 2));
       } else {
+        if (a.off && a.chT != null) c.globalAlpha = Math.min(1, (t - a.chT) / 700);
         drawPerson(c, a.x, a.y, a.lk, a.dir, a.pause > 0 ? 0 : a.frame, a.c.founder);
+        c.globalAlpha = 1;
       }
+      if (a.desk) {
+        const line = DESK_LINES[Math.floor(t / 7000) % DESK_LINES.length];
+        if ((t % 7000) < 5200) this.bubbles.push({ x: a.x + 4, y: a.y - 18, text: line });
+      }
+      if (a.chat && a.chat.talking) {
+        const idx = Math.floor((t - a.chat.t0) / 2400), speaker = idx % 2 === 0 ? a.chat.leader : a.chat.leader.chat.partner;
+        if (speaker === a) {
+          const lines = a.chat.leader.therapist ? (a === a.chat.leader ? THERAPY : PATIENT) : SMALLTALK;
+          this.bubbles.push({ x: a.x + 4, y: a.y - 18, text: lines[(idx + (a.c.name || '').length) % lines.length] });
+        }
+      }
+      if (a.fighter) this.drawHuntAlien(c, a, t);
       if (a === this.selected) {
         const by = (a.head ? a.y - 18 : a.y - 20) - (Math.floor(t / 250) % 2);
         R(c, a.x, by - 2, 8, 1, PAL.warn); R(c, a.x + 1, by - 1, 6, 1, PAL.warn); R(c, a.x + 3, by, 2, 1, PAL.warn);

@@ -101,6 +101,7 @@ function makeDemo() {
 
 // ---- state -----------------------------------------------------------------
 const world = new World();
+window.__world = world; // handy for debugging in the console
 let M = null;
 const state = { tab: 'join', sel: null, rankMode: 'week', rankFilter: 'all', msg: '' };
 
@@ -228,6 +229,11 @@ function drawLabels() {
       color: isSel ? '#05060f' : isNew ? '#05060f' : a.c.founder ? '#ffd23d' : '#ffffff',
       bg: isSel ? '#ffd23d' : isNew ? '#5bd46a' : 'rgba(5,6,15,0.78)',
     });
+  }
+  // speech bubbles: the founder at the desk, the therapist and friends chatting
+  if (z >= 2) for (const b of world.bubbles || []) {
+    const p = toScreen(b.x, b.y);
+    tag(b.text, p.x, p.y - 6, { size: Math.min(15, 10 + z), weight: 600, color: '#05060f', bg: '#ffffff', border: '#05060f' });
   }
 }
 
