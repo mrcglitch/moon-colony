@@ -110,6 +110,7 @@ function disc(c, cx, cy, r, col) {
 // A small costume for the job each colonist asked for: a hat, a suit colour and
 // something in their hand. Anything we don't recognise just gets a plain suit.
 const GEAR = [
+  [/dome|shield|generator/, { suit: '#4de1ff', hat: 'hard', item: 'wrench' }],
   [/moonbike|explor|scout/, { suit: '#3aa6b8', hat: 'goggles' }],
   [/rocket/, { suit: '#e8edf5', hat: 'helmet' }],
   [/photo/, { suit: '#6b5a9a', hat: 'beret' }],
@@ -228,6 +229,8 @@ const THERAPY = ['How are you feeling?', 'Tell me more...', 'Breathe in. Breathe
 const PATIENT = ['Moon dust everywhere...', 'I miss home.', 'Thanks, doc.', 'The bunk is small', 'When is the Beacon?'];
 const SMALLTALK = ['Nice day for it', 'Any news from Earth?', 'Beacon soon?', 'Did you eat?', 'Love this place'];
 const DUTIES = [
+  ['dome', /dome|shield|generator/],
+  ['float', /float|gravity|space scientist/],
   ['biker', /moonbike|explorer|scout|surround/],
   ['rocket', /rocket/],
   ['grower', /food|grower/],
@@ -256,6 +259,8 @@ const STATIONS = {
   miner: { x: 404, step: 18, dy: 9 }, // starting spot only: miners roam between dig spots
   build: { x: 524, step: 16 },
   biker: { x: 300, step: 0, dy: 10 },
+  dome: { x: 880, step: 0, dy: 13 },
+  float: { x: 330, step: 0, dy: 0 },
   rocket: { x: 770, step: 0, dy: 15 },
   grower: { x: 590, step: 0, dy: 13 },
   photo: { x: 62, step: 0, dy: 14 },
@@ -379,6 +384,43 @@ function drawPhotographer(c, a, t) {
   if (k === 0 || k === 1) { c.globalAlpha = 0.8; R(c, tx - 1, y - 18, 4, 3, '#ffffff'); c.globalAlpha = 1; for (let i = 0; i < 4; i++) P(c, tx + 5 + i * 3, y - 26 - i * 3, '#ffffff'); }
 }
 
+function drawFloater(c, a, t) {
+  const x = Math.round(a.x), y = Math.round(a.y), f = a.dir > 0 ? 1 : -1;
+  drawSuited(c, x, y, a.lk, 0);
+  // jetpack puffs under the boots and a little scanner
+  const k = Math.floor(t / 120) % 3;
+  R(c, x + 1, y + 1, 2, 2 + k, '#ffd23d'); R(c, x + 5, y + 1, 2, 2 + ((k + 1) % 3), '#ffd23d');
+  R(c, x + 1, y + 3 + k, 2, 1, '#ff7a2a'); R(c, x + 5, y + 3 + ((k + 1) % 3), 2, 1, '#ff7a2a');
+  R(c, f > 0 ? x + 9 : x - 4, y - 8, 4, 3, '#2b3550'); P(c, f > 0 ? x + 10 : x - 3, y - 7, '#6fe3ff');
+  // scan rings drifting down
+  const r = (t / 90) % 14;
+  c.globalAlpha = Math.max(0, 0.55 - r / 26);
+  R(c, x + 4 - r, y + 6 + r, 2 * r + 1, 1, '#4de1ff');
+  c.globalAlpha = 1;
+}
+
+function drawDome(c, a, t) {
+  const x = Math.round(a.x), y = Math.round(a.y), gx = x + 18, k = Math.floor(t / 400) % 2;
+  // generator machine with a hopper and a fuel tank
+  R(c, gx - 7, y - 12, 14, 12, '#4a5064'); R(c, gx - 7, y - 12, 14, 2, '#8d96a8'); R(c, gx - 5, y - 9, 10, 4, '#15182a');
+  P(c, gx - 3, y - 8, k ? '#5bd46a' : '#2b8a3a'); P(c, gx, y - 8, '#4de1ff'); P(c, gx + 3, y - 8, k ? '#ff7a2a' : '#8a3a1a');
+  R(c, gx - 11, y - 14, 6, 6, '#5a3a24'); R(c, gx - 12, y - 15, 8, 1, '#7a5230');          // hopper with waste
+  R(c, gx + 8, y - 10, 6, 10, '#e0453a'); R(c, gx + 8, y - 10, 6, 1, '#ff9a8a'); R(c, gx + 9, y - 5 - Math.floor(((t / 700) % 3)), 4, 1, '#ffd23d'); // fuel tank filling up
+  R(c, gx - 1, y - 16, 2, 4, '#8d96a8'); R(c, gx - 2, y - 17, 4, 1, '#4de1ff');          // emitter
+  // the dome: a thin shield bubble that shimmers
+  const R0 = 34, cx = gx, cy = y - 2;
+  for (let ang = 0; ang <= 180; ang += 3) {
+    const rad = ang * Math.PI / 180, dx = Math.cos(rad) * R0, dy = Math.sin(rad) * R0 * 0.9;
+    c.globalAlpha = 0.28 + 0.2 * Math.sin(t / 300 + ang / 14);
+    P(c, cx + dx, cy - dy, '#7fe9ff');
+  }
+  c.globalAlpha = 0.07; for (let i = 0; i < R0; i += 2) R(c, cx - Math.sqrt(R0 * R0 - i * i), cy - i * 0.9, 2 * Math.sqrt(R0 * R0 - i * i), 2, '#4de1ff'); c.globalAlpha = 1;
+  // Aiman feeds the hopper
+  const tt = (t / 1500) % 2, carry = tt < 1;
+  drawPerson(c, x - 4 + (carry ? Math.round((1 - tt) * -10) : 0), y, a.lk, 1, 0, false);
+  if (carry) R(c, x + 5 + Math.round((1 - tt) * -10), y - 9, 4, 4, '#7a5a3a');
+}
+
 function drawKitchenChef(c, a, t) {
   const x = Math.round(a.x), f = Math.round(a.y), kx = L.DORM_X + 36, k = Math.floor(t / 280) % 2;
   drawPerson(c, x, f, a.lk, -1, 0, false);
@@ -403,6 +445,8 @@ function drawDuty(c, a, t) {
   const sx = dir > 0 ? x + 9 : x - 2;
   switch (d) {
     case 'biker': drawBike(c, a, t); break;
+    case 'float': drawFloater(c, a, t); break;
+    case 'dome': drawDome(c, a, t); break;
     case 'rocket': drawRocketScene(c, a, t); break;
     case 'grower': drawGrower(c, a, t); break;
     case 'photo': drawPhotographer(c, a, t); break;
@@ -1299,6 +1343,15 @@ export class World {
     if (h.t0 === t || (a.x < 0)) h.t0 = t;
   }
 
+  // ---- Mir Shahbaz: floats above the base and measures the air and gravity ----
+  floatStep(a, t) {
+    const u = t / 1000, x0 = L.DORM_X + 30, span = L.DORM_W - 60;
+    a.x = x0 + span * (0.5 + 0.5 * Math.sin(u * 0.28));
+    a.y = this.dormTop - 34 + Math.sin(u * 1.3) * 3;
+    a.dir = Math.cos(u * 0.28) > 0 ? 1 : -1; a.frame = 0;
+    a.say = ['Air: fine.', '', 'Gravity: low.', '', 'Still floating.', ''][Math.floor(t / 2200) % 6];
+  }
+
   // ---- Quandale: builds a rocket, it blows up, he is black, and he starts over (a loop of 14 seconds) ----
   rocketStep(a, t) {
     t += a.rkShift || 0;
@@ -1375,7 +1428,7 @@ export class World {
         a.duty = duty; a.roam = !!st.roam;
         a.fighter = duty === 'fighter';
         a.miner = duty === 'miner'; a.biker = duty === 'biker'; a.rocket = duty === 'rocket';
-        a.always = ['fighter', 'miner', 'biker', 'rocket', 'grower', 'photo'].includes(duty); // these jobs are never on shift, they are out all day
+        a.always = ['fighter', 'miner', 'biker', 'rocket', 'grower', 'photo', 'dome', 'float'].includes(duty); // these jobs are never on shift, they are out all day
         if (h.kind === 'dorm' && !a.always) { // off shift they sleep and hang around in their own room
           const lv = h.count > 8 ? 4 : 2;
           a.hx = this.bedX(L.DORM_X, Math.floor(h.slot / lv)) + 3 + rr() * 6;
@@ -1555,6 +1608,8 @@ export class World {
       if (a.miner) this.digStep(a, t, dt);
       if (a.biker) this.bikeStep(a, t, dt);
       if (a.rocket) this.rocketStep(a, t);
+      if (a.duty === 'float') this.floatStep(a, t);
+      if (a.duty === 'dome') a.say = ['Waste in. Fuel out.', '', '', 'Shield: 100%', '', ''][Math.floor(t / 2500) % 6];
       if (a.roam && !a.off) a.y = G + 3 + Math.round(5 * (1 + Math.sin(t / 1500 + a.sw)));
       if (!a.static && !a.off && !a.chat && !a.always) {
         if (a.pause > 0) a.pause -= dt;
