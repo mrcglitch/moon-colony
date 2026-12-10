@@ -699,16 +699,31 @@ export class World {
     const per = L.BUNKS;
     for (let f = 0; f < 4; f++) {
       const bx = bx0 + f * fw;
-      R(c, bx, yT + 12, 1, yB - 4 - (yT + 12), PAL.m2);
-      R(c, bx + fw - 1, yT + 12, 1, yB - 4 - (yT + 12), PAL.m2);
+      const suite = i * per + f * 2 < 4; // this frame holds the top-ranked colonists
+      const post = suite ? '#e0b030' : PAL.m2;
+      R(c, bx, yT + 11, 1, yB - 4 - (yT + 11), post);
+      R(c, bx + fw - 1, yT + 11, 1, yB - 4 - (yT + 11), post);
+      if (suite) {
+        // canopy with a fringe, a crown on top and a soft glow around the whole frame
+        c.globalAlpha = 0.12; R(c, bx - 2, yT + 8, fw + 4, yB - yT - 12, '#b48cff'); c.globalAlpha = 1;
+        R(c, bx, yT + 9, fw, 2, '#7a4cd6');
+        for (let q = 0; q < fw; q += 3) P(c, bx + q, yT + 11, '#a07bf0');
+        R(c, bx + 5, yT + 6, 5, 2, '#ffd23d'); P(c, bx + 5, yT + 5, '#ffd23d'); P(c, bx + 7, yT + 4, '#ffd23d'); P(c, bx + 9, yT + 5, '#ffd23d');
+        P(c, bx + 7, yT + 7, '#ff5d9e');
+        // wall lamp
+        P(c, bx + 7, yT + 14, '#fff2b8');
+        c.globalAlpha = 0.18; R(c, bx + 5, yT + 13, 5, 3, '#ffe9a0'); c.globalAlpha = 1;
+      }
       for (let lv = 0; lv < 2; lv++) {
         const k = f * 2 + lv, abs = i * per + k;
         const by = lv === 0 ? yB - 10 : yB - 22;
         const bw = fw - 2;
-        if (abs < 4) { // suite: gold frame, big blanket, two pillows
-          R(c, bx + 1, by, bw, 2, '#d9a62b');
-          R(c, bx + 1, by - 3, bw, 3, '#7a4cd6'); R(c, bx + 1, by - 3, bw, 1, '#a07bf0');
-          R(c, bx + 1, by - 4, 5, 2, PAL.white); R(c, bx + 7, by - 4, 4, 2, '#fff2b8');
+        if (abs < 4) { // suite
+          R(c, bx + 1, by, bw, 2, '#e0b030');
+          R(c, bx + 1, by - 3, bw, 3, '#6b3fc8'); R(c, bx + 1, by - 3, bw, 1, '#a07bf0');
+          for (let q = 2; q < bw; q += 4) P(c, bx + q, by - 2, '#ffd23d');
+          R(c, bx + 1, by - 5, 5, 2, PAL.white); R(c, bx + 7, by - 5, 5, 2, '#fff2b8');
+          R(c, bx + 1, by + 2, bw, 1, '#4de1ff'); // neon underglow
         } else if (abs < 12) { // standard
           R(c, bx + 1, by, bw, 2, PAL.m3);
           R(c, bx + 1, by - 2, bw, 2, BLANKET[abs % BLANKET.length]);

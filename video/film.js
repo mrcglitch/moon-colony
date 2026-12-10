@@ -31,7 +31,7 @@ const E = {
 };
 
 const YEL = '#ffd23d', CYAN = '#4de1ff', GREEN = '#5bd46a', INK = '#05060f';
-const PIX = (w, s) => `${w} ${s}px "Pixelify Sans"`;
+const PIX = (w, s) => `400 ${Math.round(s * 1.2)}px "Jersey 15"`;
 const SANS = (w, s) => `${w} ${s}px "Space Grotesk"`;
 
 // ---- the cast (made up for the trailer) ----------------------------------------

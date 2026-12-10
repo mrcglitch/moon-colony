@@ -5,7 +5,7 @@ import { buildModel } from '../js/model.js';
 Math.random = mulberry(7);
 const OW = 1080, OH = 1920;
 const YEL = '#ffd23d', CYAN = '#4de1ff', INK = '#05060f', PAPER = '#f4efe0';
-const PIX = (w, s) => `${w} ${s}px "Pixelify Sans"`;
+const PIX = (w, s) => `400 ${Math.round(s * 1.2)}px "Jersey 15"`;
 const SANS = (w, s) => `${w} ${s}px "Space Grotesk"`;
 
 const cv = document.getElementById('thumb');
