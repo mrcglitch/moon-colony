@@ -143,58 +143,72 @@ export function looksFor(handle, role) {
 }
 
 function drawGear(c, x, t, g, dir) {
-  const side = dir > 0 ? x + 5 : x - 1; // hand side
+  const side = dir > 0 ? x + 8 : x - 1; // hand side (hands sit at t+10)
+  const hy = t; // head top
   switch (g.hat) {
-    case 'toque': R(c, x + 1, t - 1, 3, 1, '#ffffff'); R(c, x + 1, t - 2, 3, 1, '#ffffff'); P(c, x + 2, t - 3, '#ffffff'); break;
-    case 'cap': R(c, x + 1, t - 1, 3, 1, '#27408b'); R(c, x, t, 5, 1, '#27408b'); P(c, x + 2, t - 1, '#ffd23d'); break;
-    case 'capblue': R(c, x + 1, t - 1, 3, 1, '#3f7fe0'); R(c, x, t, 5, 1, '#3f7fe0'); break;
-    case 'helmet': R(c, x + 1, t - 1, 3, 1, '#8d96a8'); R(c, x, t, 5, 2, '#8d96a8'); P(c, x + 1, t + 1, '#4a5064'); P(c, x + 3, t + 1, '#4a5064'); break;
-    case 'hard': R(c, x + 1, t - 1, 3, 1, '#ffcf3d'); R(c, x, t, 5, 1, '#ffcf3d'); break;
-    case 'goggles': R(c, x, t + 1, 5, 1, '#2b3550'); P(c, x + 1, t + 1, '#6fe3ff'); P(c, x + 3, t + 1, '#6fe3ff'); break;
-    case 'headset': P(c, x, t + 1, '#1a1f33'); P(c, x + 4, t + 1, '#1a1f33'); R(c, x + 1, t - 1, 3, 1, '#1a1f33'); P(c, x + 4, t - 1, '#ff5d6c'); P(c, x + 4, t - 2, '#ff5d6c'); break;
-    case 'beret': R(c, x, t, 4, 1, '#ff5d9e'); R(c, x + 1, t - 1, 3, 1, '#ff5d9e'); break;
-    case 'strawhat': R(c, x - 1, t, 7, 1, '#e8c26a'); R(c, x + 1, t - 1, 3, 1, '#e8c26a'); break;
+    case 'toque': R(c, x + 1, hy - 1, 6, 2, '#ffffff'); R(c, x + 2, hy - 3, 4, 2, '#ffffff'); R(c, x + 3, hy - 4, 2, 1, '#eef1f6'); break;
+    case 'cap': R(c, x + 1, hy - 1, 6, 3, '#27408b'); R(c, dir > 0 ? x + 4 : x - 1, hy + 2, 4, 1, '#1b2c63'); P(c, x + 3, hy, '#ffd23d'); P(c, x + 4, hy, '#ffd23d'); break;
+    case 'capblue': R(c, x + 1, hy - 1, 6, 3, '#3f7fe0'); R(c, dir > 0 ? x + 4 : x - 1, hy + 2, 4, 1, '#2a5db0'); break;
+    case 'helmet': R(c, x + 1, hy - 1, 6, 4, '#8d96a8'); R(c, x + 2, hy - 2, 4, 1, '#8d96a8'); R(c, x + 2, hy + 2, 4, 1, '#2b3550'); P(c, x + 3, hy - 1, '#c8d0de'); break;
+    case 'hard': R(c, x + 1, hy - 1, 6, 3, '#ffcf3d'); R(c, x + 2, hy - 2, 4, 1, '#ffcf3d'); R(c, x, hy + 2, 8, 1, '#e0a91c'); P(c, x + 3, hy - 1, '#fff0a0'); break;
+    case 'goggles': R(c, x + 1, hy + 2, 6, 1, '#2b3550'); R(c, x + 2, hy + 2, 2, 2, '#6fe3ff'); R(c, x + 5, hy + 2, 2, 2, '#6fe3ff'); break;
+    case 'headset': R(c, x + 1, hy - 1, 6, 1, '#1a1f33'); R(c, x, hy + 1, 1, 3, '#1a1f33'); R(c, x + 7, hy + 1, 1, 3, '#1a1f33'); R(c, dir > 0 ? x + 6 : x + 1, hy + 4, 1, 1, '#ff5d6c'); break;
+    case 'beret': R(c, x, hy - 1, 7, 2, '#ff5d9e'); R(c, x + 1, hy - 2, 5, 1, '#ff5d9e'); P(c, x + 3, hy - 3, '#ff5d9e'); break;
+    case 'strawhat': R(c, x - 1, hy, 10, 1, '#e8c26a'); R(c, x + 1, hy - 2, 6, 2, '#e8c26a'); R(c, x + 1, hy - 1, 6, 1, '#c59a3a'); break;
   }
   switch (g.item) {
-    case 'wrench': R(c, side, t + 4, 1, 3, '#b6c0d3'); P(c, side, t + 3, '#7f8aa2'); break;
-    case 'pick': R(c, side, t + 3, 1, 4, '#9a6a3a'); R(c, side - 1, t + 3, 3, 1, '#b6c0d3'); break;
-    case 'shield': R(c, side, t + 4, 2, 3, '#b6c0d3'); P(c, side, t + 5, '#ffd23d'); break;
-    case 'cross': P(c, x + 2, t + 3, '#ffffff'); P(c, x + 2, t + 5, '#ffffff'); R(c, x + 1, t + 4, 3, 1, '#ffffff'); break;
-    case 'mop': R(c, side, t + 2, 1, 7, '#c9a56a'); R(c, side - (dir > 0 ? 0 : 1), t + 8, 2, 1, '#e6ebf3'); break;
-    case 'crate': R(c, side, t + 5, 2, 2, '#b8741a'); P(c, side, t + 5, '#e0a24a'); break;
+    case 'wrench': R(c, side, t + 9, 1, 5, '#b6c0d3'); R(c, side - 1, t + 8, 3, 1, '#7f8aa2'); break;
+    case 'pick': R(c, side, t + 7, 1, 7, '#9a6a3a'); R(c, side - 1, t + 6, 3, 1, '#b6c0d3'); P(c, side - 2, t + 7, '#b6c0d3'); P(c, side + 2, t + 7, '#b6c0d3'); break;
+    case 'shield': R(c, side - (dir > 0 ? 0 : 1), t + 7, 3, 5, '#b6c0d3'); R(c, side - (dir > 0 ? 0 : 1) + 1, t + 8, 1, 3, '#ffd23d'); break;
+    case 'cross': R(c, x + 3, t + 6, 2, 4, '#ffffff'); R(c, x + 2, t + 7, 4, 2, '#ffffff'); break;
+    case 'mop': R(c, side, t + 4, 1, 11, '#c9a56a'); R(c, side - (dir > 0 ? 0 : 1), t + 14, 2, 1, '#e6ebf3'); break;
+    case 'crate': R(c, side - (dir > 0 ? 0 : 2), t + 9, 3, 3, '#b8741a'); R(c, side - (dir > 0 ? 0 : 2), t + 9, 3, 1, '#e0a24a'); break;
   }
 }
 
-// Indoor colonist, 5x9, feet on row y-1.
 function drawPerson(c, x, y, lk, dir, frame, founder) {
   x = Math.round(x); y = Math.round(y);
-  const t = y - 9;
-  R(c, x + 1, t, 3, 1, lk.hair);
-  R(c, x + 1, t + 1, 3, 2, lk.skin);
-  P(c, dir > 0 ? x + 1 : x + 3, t + 1, lk.hair);
-  P(c, dir > 0 ? x + 3 : x + 1, t + 2, '#111');
-  R(c, x, t + 3, 5, 3, lk.suit);
-  P(c, x + 2, t + 3, 'rgba(255,255,255,0.35)');
-  if (founder) P(c, x + 2, t + 4, PAL.gold);
-  R(c, x + 1, t + 6, 3, 1, PAL.m1);
-  if (frame) { R(c, x + 1, t + 7, 1, 2, PAL.m1); R(c, x + 3, t + 7, 1, 2, PAL.m1); }
-  else { R(c, x + 2, t + 7, 1, 2, PAL.m1); P(c, x + 1, t + 8, PAL.m1); }
+  const t = y - 15, f = dir > 0 ? 1 : -1;
+  const dark = 'rgba(0,0,0,0.28)';
+  // head: hair on top and at the back, face turned the way they walk
+  R(c, x + 1, t, 6, 2, lk.hair);
+  R(c, x + 1, t + 2, 6, 3, lk.skin);
+  R(c, f > 0 ? x + 1 : x + 6, t + 2, 1, 2, lk.hair);
+  R(c, f > 0 ? x + 3 : x + 2, t + 2, 1, 2, '#15151f');
+  R(c, f > 0 ? x + 5 : x + 4, t + 2, 1, 2, '#15151f');
+  P(c, f > 0 ? x + 4 : x + 3, t + 4, 'rgba(160,70,60,0.8)');
+  // body: suit with arms, collar and a light edge
+  R(c, x + 1, t + 5, 6, 6, lk.suit);
+  R(c, x, t + 5, 1, 5, lk.suit); R(c, x + 7, t + 5, 1, 5, lk.suit);
+  R(c, x, t + 5, 1, 5, dark); R(c, x + 7, t + 5, 1, 5, dark);
+  R(c, x + 1, t + 5, 6, 1, 'rgba(255,255,255,0.3)');
+  R(c, x + 3, t + 5, 2, 1, '#e8edf5');
+  R(c, x + 3, t + 9, 2, 1, dark);
+  P(c, x, t + 10, lk.skin); P(c, x + 7, t + 10, lk.skin);
+  if (founder) { R(c, x + 2, t + 7, 1, 1, PAL.gold); R(c, x + 5, t + 7, 1, 1, PAL.gold); }
+  // legs
+  R(c, x + 1, t + 11, 6, 1, PAL.m1);
+  if (frame) { R(c, x + 1, t + 12, 2, 3, PAL.m1); R(c, x + 5, t + 12, 2, 3, PAL.m1); R(c, x + 1, t + 14, 2, 1, '#0b0e1a'); R(c, x + 5, t + 14, 2, 1, '#0b0e1a'); }
+  else { R(c, x + 2, t + 12, 2, 3, PAL.m1); R(c, x + 4, t + 12, 2, 3, PAL.m1); R(c, x + 2, t + 14, 2, 1, '#0b0e1a'); R(c, x + 4, t + 14, 2, 1, '#0b0e1a'); }
   if (lk.gear) drawGear(c, x, t, lk.gear, dir);
 }
-
-// Outdoor colonist in a suit, 5x9.
 function drawSuited(c, x, y, lk, bob) {
   x = Math.round(x); y = Math.round(y) - bob;
-  const t = y - 9;
-  R(c, x + 1, t, 3, 1, PAL.m5);
-  R(c, x, t + 1, 5, 2, PAL.m5);
-  R(c, x + 1, t + 1, 3, 2, PAL.o2);
-  P(c, x + 3, t + 2, PAL.o2d);
-  R(c, x, t + 3, 5, 4, PAL.m4);
-  R(c, x + 1, t + 4, 3, 1, lk.suit);
-  P(c, x - 1, t + 4, PAL.m3);
-  R(c, x + 1, t + 7, 1, 2 + bob, PAL.m3);
-  R(c, x + 3, t + 7, 1, 2 + bob, PAL.m3);
+  const t = y - 15;
+  // helmet and visor
+  R(c, x + 1, t, 6, 1, PAL.m5);
+  R(c, x, t + 1, 8, 4, PAL.m5);
+  R(c, x + 1, t + 5, 6, 1, PAL.m5);
+  R(c, x + 1, t + 1, 6, 4, PAL.o2);
+  R(c, x + 1, t + 3, 6, 2, PAL.o2d);
+  P(c, x + 2, t + 1, '#d8fbff'); P(c, x + 3, t + 1, '#d8fbff');
+  // suit, backpack, chest accent in the job colour
+  R(c, x, t + 6, 8, 5, PAL.m4);
+  R(c, x - 1, t + 6, 1, 4, PAL.m3);
+  R(c, x + 2, t + 7, 4, 2, lk.suit);
+  P(c, x + 6, t + 7, PAL.green);
+  R(c, x + 1, t + 11, 2, 4 + bob, PAL.m3); R(c, x + 5, t + 11, 2, 4 + bob, PAL.m3);
+  R(c, x + 1, t + 14 + bob, 2, 1, '#0b0e1a'); R(c, x + 5, t + 14 + bob, 2, 1, '#0b0e1a');
 }
 
 // ---- jobs: where people spend their day ------------------------------------
@@ -229,44 +243,44 @@ const STATIONS = {
 function drawDuty(c, a, t) {
   const x = Math.round(a.x), y = Math.round(a.y), d = a.duty;
   const k = Math.floor(t / 260) % 2, dir = a.dir || 1;
-  const sx = dir > 0 ? x + 6 : x - 2;
+  const sx = dir > 0 ? x + 9 : x - 2;
   switch (d) {
     case 'guard':
       drawSuited(c, x, y, a.lk, a.pause > 0 ? 0 : a.frame);
-      R(c, sx, y - 14, 1, 12, '#b6c0d3'); P(c, sx, y - 15, '#ffd23d');
+      R(c, sx, y - 22, 1, 20, '#b6c0d3'); R(c, sx - 1, y - 24, 3, 2, '#ffd23d');
       break;
     case 'janitor':
       drawSuited(c, x, y, a.lk, a.pause > 0 ? 0 : a.frame);
-      R(c, sx, y - 9, 1, 9, '#c9a56a'); R(c, sx - (dir > 0 ? 0 : 1), y - 1, 2, 1, '#e6ebf3');
+      R(c, sx, y - 14, 1, 14, '#c9a56a'); R(c, sx - (dir > 0 ? 0 : 1), y - 1, 2, 1, '#e6ebf3');
       break;
     case 'farm':
-      R(c, x + 7, y - 2, 11, 2, '#7a4a2a');
-      for (let i = 0; i < 3; i++) { R(c, x + 9 + i * 3, y - 5 + ((k + i) % 2 ? 0 : 1), 1, 3, '#5bd46a'); P(c, x + 8 + i * 3, y - 5 + ((k + i) % 2 ? 0 : 1), '#3fa24e'); }
+      R(c, x + 10, y - 2, 11, 2, '#7a4a2a');
+      for (let i = 0; i < 3; i++) { R(c, x + 12 + i * 3, y - 5 + ((k + i) % 2 ? 0 : 1), 1, 3, '#5bd46a'); P(c, x + 11 + i * 3, y - 5 + ((k + i) % 2 ? 0 : 1), '#3fa24e'); }
       drawSuited(c, x, y, a.lk, 0);
-      R(c, x + 5, y - 5, 2, 2, '#4de1ff');
-      if (Math.floor(t / 180) % 3 === 0) { P(c, x + 7, y - 4, '#a6f2ff'); P(c, x + 8, y - 3, '#a6f2ff'); }
+      R(c, x + 8, y - 5, 2, 2, '#4de1ff');
+      if (Math.floor(t / 180) % 3 === 0) { P(c, x + 10, y - 4, '#a6f2ff'); P(c, x + 11, y - 3, '#a6f2ff'); }
       break;
     case 'chef':
       drawSuited(c, x, y, a.lk, 0);
-      R(c, x + 7, y - 1, 5, 1, '#4a5064');
-      P(c, x + 9, y - 2, '#ff9a3c'); P(c, x + 8, y - 2, k ? '#ffd23d' : '#ff9a3c'); P(c, x + 10, y - 2, k ? '#ff9a3c' : '#ffd23d');
-      R(c, x + 7, y - 5, 5, 3, '#6b7389'); R(c, x + 7, y - 5, 5, 1, '#8d96a8');
-      P(c, x + 9, y - 7 - k, 'rgba(255,255,255,0.7)');
+      R(c, x + 10, y - 1, 5, 1, '#4a5064');
+      P(c, x + 12, y - 2, '#ff9a3c'); P(c, x + 11, y - 2, k ? '#ffd23d' : '#ff9a3c'); P(c, x + 13, y - 2, k ? '#ff9a3c' : '#ffd23d');
+      R(c, x + 10, y - 5, 5, 3, '#6b7389'); R(c, x + 10, y - 5, 5, 1, '#8d96a8');
+      P(c, x + 12, y - 7 - k, 'rgba(255,255,255,0.7)');
       break;
     case 'comms':
       drawSuited(c, x, y, a.lk, 0);
-      R(c, x + 7, y - 9, 1, 9, '#7f8aa2'); R(c, x + 5, y - 10, 5, 2, '#b6c0d3'); P(c, x + 7, y - 12, k ? '#ff5d6c' : '#7f2a35');
+      R(c, x + 10, y - 9, 1, 9, '#7f8aa2'); R(c, x + 8, y - 10, 5, 2, '#b6c0d3'); P(c, x + 10, y - 12, k ? '#ff5d6c' : '#7f2a35');
       break;
     case 'miner':
       drawSuited(c, x, y, a.lk, k);
-      R(c, x + 5, y - (k ? 8 : 5), 1, 5, '#9a6a3a'); R(c, x + 4, y - (k ? 9 : 6), 3, 1, '#b6c0d3');
-      R(c, x + 9, y - 2, 4, 2, '#7f8aa2'); P(c, x + 11, y - 3, '#b6c0d3');
+      R(c, x + 8, y - (k ? 8 : 5), 1, 5, '#9a6a3a'); R(c, x + 7, y - (k ? 9 : 6), 3, 1, '#b6c0d3');
+      R(c, x + 12, y - 2, 4, 2, '#7f8aa2'); P(c, x + 14, y - 3, '#b6c0d3');
       break;
     case 'build':
       drawSuited(c, x, y, a.lk, k ? 1 : 0);
-      R(c, x + 5, y - (k ? 11 : 6), 1, 4, '#b6c0d3'); R(c, x + 4, y - (k ? 12 : 7), 3, 1, '#7f8aa2');
-      R(c, x + 9, y - 2, 7, 2, '#b8741a'); R(c, x + 9, y - 2, 7, 1, '#e0a24a');
-      if (!k) { P(c, x + 8, y - 4, '#ffcf3d'); P(c, x + 7, y - 6, '#ffffff'); }
+      R(c, x + 8, y - (k ? 11 : 6), 1, 4, '#b6c0d3'); R(c, x + 7, y - (k ? 12 : 7), 3, 1, '#7f8aa2');
+      R(c, x + 12, y - 2, 7, 2, '#b8741a'); R(c, x + 12, y - 2, 7, 1, '#e0a24a');
+      if (!k) { P(c, x + 11, y - 4, '#ffcf3d'); P(c, x + 10, y - 6, '#ffffff'); }
       break;
     default: drawSuited(c, x, y, a.lk, 0);
   }
@@ -901,7 +915,7 @@ export class World {
         const st = STATIONS[duty];
         const n = (this._duty[duty] = (this._duty[duty] || 0) + 1) - 1;
         a.duty = duty;
-        a.y = G + 3 + (st.dy || 0);
+        a.y = G + 4 + (st.dy || 0);
         if (st.patrol) {
           a.minX = st.patrol[0]; a.maxX = st.patrol[1];
           a.x = a.minX + ((n * 53) % (a.maxX - a.minX));
@@ -919,9 +933,9 @@ export class World {
         a.x = L.DORM_X + 32 + h.slot * 26 + rr() * 8;
         a.y = yB - 4;
       } else if (h.kind === 'camp') {
-        const row = Math.floor(h.idx / 8);
-        if (row > 1) continue;
-        a.x = L.CAMP_X + 2 + (h.idx % 8) * 7; a.y = G + 3 + row * 7;
+        const row = Math.floor(h.idx / 6);
+        if (row > 2) continue;
+        a.x = L.CAMP_X + 2 + (h.idx % 6) * 9; a.y = G + 4 + row * 8;
         a.static = true;
       } else if (h.kind === 'pod') {
         const { x, base } = this.podPos(h.idx);
@@ -970,9 +984,9 @@ export class World {
   actorAt(wx, wy) {
     let best = null, bd = 1e9;
     for (const a of this.actors) {
-      const top = a.y - 10;
-      if (wx >= a.x - 2 && wx <= a.x + 7 && wy >= top - 2 && wy <= a.y + 1) {
-        const d = Math.abs(wx - (a.x + 2)) + Math.abs(wy - (a.y - 5));
+      const top = a.y - 16;
+      if (wx >= a.x - 2 && wx <= a.x + 10 && wy >= top - 2 && wy <= a.y + 1) {
+        const d = Math.abs(wx - (a.x + 4)) + Math.abs(wy - (a.y - 8));
         if (d < bd) { bd = d; best = a; }
       }
     }
@@ -1083,8 +1097,8 @@ export class World {
         drawPerson(c, a.x, a.y, a.lk, a.dir, a.pause > 0 ? 0 : a.frame, a.c.founder);
       }
       if (a === this.selected) {
-        const by = (a.head ? a.y - 18 : a.y - 13) - (Math.floor(t / 250) % 2);
-        R(c, a.x, by - 2, 5, 1, PAL.warn); R(c, a.x + 1, by - 1, 3, 1, PAL.warn); P(c, a.x + 2, by, PAL.warn);
+        const by = (a.head ? a.y - 18 : a.y - 20) - (Math.floor(t / 250) % 2);
+        R(c, a.x, by - 2, 8, 1, PAL.warn); R(c, a.x + 1, by - 1, 6, 1, PAL.warn); R(c, a.x + 3, by, 2, 1, PAL.warn);
       }
     }
   }

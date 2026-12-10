@@ -218,9 +218,9 @@ function drawLabels() {
     const isSel = a === world.selected, isHover = a === world.hover;
     const isNew = !a.c.founder && M.day > 0 && a.c.joined === M.day;
     if (!showAll && !isSel && !isHover && !(isNew && z >= 1.8)) continue;
-    const head = a.y - 10;
+    const head = a.y - 16;
     const stagger = a.kind === 'dorm' && a.c.home.slot % 2 ? 14 : 0;
-    const p = toScreen(a.x + 2.5, head);
+    const p = toScreen(a.x + 4, head);
     const text = (isNew ? 'NEW · ' : '') + a.c.label;
     tag(text, p.x, p.y - 14 - stagger - (isSel ? 12 : 0), {
       size: isSel ? 14 : 12,
@@ -301,7 +301,7 @@ function select(c, fly = true) {
   state.sel = c;
   const a = c ? world.findActor(c) : null;
   world.selected = a;
-  if (a && fly) flyTo(a.x + 2, a.y - 14, Math.max(cam.z, 4.5));
+  if (a && fly) flyTo(a.x + 4, a.y - 18, Math.max(cam.z, 4.5));
   setTab('bunk');
   openSheet(true);
 }
