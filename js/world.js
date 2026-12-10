@@ -195,6 +195,10 @@ function drawPerson(c, x, y, lk, dir, frame, founder) {
   else { R(c, x + 2, t + 12, 2, 3, PAL.m1); R(c, x + 4, t + 12, 2, 3, PAL.m1); R(c, x + 2, t + 14, 2, 1, '#0b0e1a'); R(c, x + 4, t + 14, 2, 1, '#0b0e1a'); }
   if (lk.gear) drawGear(c, x, t, lk.gear, dir);
 }
+// every colonist outside wears the same astro suit, in their own colour
+const SUIT_COLORS = ['#e0453a', '#ff8a2a', '#e8c030', '#5bd46a', '#2bb3a0', '#3a8ae0', '#6a5ae0', '#b45ae0', '#ff5d9e', '#c9d2e3', '#8ad6ff', '#a0d44a', '#d4783a', '#e05a8a'];
+function suitColor(key) { let h = 7; for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return SUIT_COLORS[h % SUIT_COLORS.length]; }
+function shade(hex, k) { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => f(v).toString(16).padStart(2, '0')).join(''); }
 function drawSuited(c, x, y, lk, bob) {
   x = Math.round(x); y = Math.round(y) - bob;
   const t = y - 15;
@@ -206,11 +210,12 @@ function drawSuited(c, x, y, lk, bob) {
   R(c, x + 1, t + 3, 6, 2, PAL.o2d);
   P(c, x + 2, t + 1, '#d8fbff'); P(c, x + 3, t + 1, '#d8fbff');
   // suit, backpack, chest accent in the job colour
-  R(c, x, t + 6, 8, 5, PAL.m4);
-  R(c, x - 1, t + 6, 1, 4, PAL.m3);
-  R(c, x + 2, t + 7, 4, 2, lk.suit);
+  const body = lk.paint || PAL.m4, dark = lk.paint ? shade(lk.paint, 0.68) : PAL.m3;
+  R(c, x, t + 6, 8, 5, body); R(c, x, t + 6, 8, 1, lk.paint ? shade(lk.paint, 1.25) : body);
+  R(c, x - 1, t + 6, 1, 4, dark);
+  R(c, x + 2, t + 7, 4, 2, lk.paint ? '#f4f1e6' : lk.suit); if (lk.paint) R(c, x + 2, t + 9, 4, 1, lk.suit);
   P(c, x + 6, t + 7, PAL.green);
-  R(c, x + 1, t + 11, 2, 4 + bob, PAL.m3); R(c, x + 5, t + 11, 2, 4 + bob, PAL.m3);
+  R(c, x + 1, t + 11, 2, 4 + bob, dark); R(c, x + 5, t + 11, 2, 4 + bob, dark);
   R(c, x + 1, t + 14 + bob, 2, 1, '#0b0e1a'); R(c, x + 5, t + 14 + bob, 2, 1, '#0b0e1a');
 }
 
@@ -280,15 +285,16 @@ function drawBike(c, a, t) {
   // dust behind
   if (moving) for (let i = 0; i < 4; i++) { c.globalAlpha = 0.5 - i * 0.1; P(c, dir > 0 ? x - 2 - i * 3 - ((t / 60 | 0) % 2) : x + 26 + i * 3 + ((t / 60 | 0) % 2), y - 1 - (i % 2), '#b8b0a0'); c.globalAlpha = 1; }
   // rider (a suited scientist) sitting low
-  drawSuited(c, dir > 0 ? x + 6 : x + 10, y - 4, { suit: '#3aa6b8' }, 0);
+  drawSuited(c, dir > 0 ? x + 6 : x + 10, y - 4, a.lk, 0);
   // wheels
-  for (const wx of [1, 16]) {
+  const quad = /quad/i.test(a.c.role);
+  for (const wx of (quad ? [0, 8, 16] : [1, 16])) {
     rr(wx, -8, 8, 8, '#15182a'); rr(wx + 1, -7, 6, 6, '#2a3350'); rr(wx + 3, -5, 2, 2, '#b6c0d3');
     const sp = moving ? (Math.floor(t / 70) % 2) : 0;
     pp(wx + (sp ? 2 : 5), -7, '#8d96a8'); pp(wx + (sp ? 5 : 2), -2, '#8d96a8');
   }
   // frame, tank, seat, handlebar, lamp
-  rr(5, -9, 14, 3, '#e0b030'); rr(6, -10, 8, 1, '#ffd23d'); rr(14, -12, 5, 4, '#e0453a'); rr(4, -11, 6, 2, '#2b3550');
+  rr(5, -9, 14, 3, quad ? '#3aa04a' : '#e0b030'); rr(6, -10, 8, 1, quad ? '#6fe08a' : '#ffd23d'); rr(14, -12, 5, 4, '#e0453a'); if (quad) rr(2, -12, 5, 3, '#2b3550'); rr(4, -11, 6, 2, '#2b3550');
   rr(17, -14, 1, 5, '#8d96a8'); rr(16, -15, 4, 1, '#8d96a8');
   pp(22, -11, '#fff2b8'); c.globalAlpha = 0.18; for (let i = 0; i < 9; i++) R(c, dir > 0 ? x + 23 + i : x - i - 1, y - 12 - (i >> 2), 1, 3 + (i >> 1), '#fff2b8'); c.globalAlpha = 1;
   // scanning: little radar waves from the helmet
@@ -403,7 +409,7 @@ function drawDuty(c, a, t) {
     case 'fighter': {
       // alien fighter: red armour, orange visor, rifle on the back, flamethrower in the hands
       const t0 = y - 15, f = dir > 0 ? 1 : -1, fr = a.pause > 0 ? 0 : a.frame;
-      drawSuited(c, x, y, { suit: '#e0453a' }, fr);
+      drawSuited(c, x, y, { suit: '#e0453a', paint: a.lk.paint }, fr);
       R(c, x + 1, t0 + 1, 6, 4, '#ff8a2a'); R(c, x + 1, t0 + 3, 6, 2, '#c4561a'); P(c, x + 2, t0 + 1, '#ffe2a0'); P(c, x + 3, t0 + 1, '#ffe2a0');
       R(c, x - 1, t0 + 6, 2, 3, '#7a1f1f'); R(c, x + 7, t0 + 6, 2, 3, '#7a1f1f'); // shoulder plates
       R(c, x + 3, t0 + 6, 2, 4, '#7a1f1f'); // chest plate
@@ -1353,6 +1359,7 @@ export class World {
       const old = prev.get(homeKey(col));
       if (old) { old.c = col; if (old.duty) this._duty[old.duty] = (this._duty[old.duty] || 0) + 1; this.actors.push(old); continue; }
       const lk = looksFor(col.handle, col.role);
+      lk.paint = suitColor(col.name || col.handle);
       const a = { c: col, lk, kind: h.kind, dir: rr() < 0.5 ? -1 : 1, frame: 0, ft: 0, pause: rr() * 3000, speed: 0.008 + rr() * 0.01 };
       const duty = (!col.founder && (h.kind === 'dorm' || h.kind === 'camp')) ? (col.look === 'fighter' ? 'fighter' : dutyFor(col.role)) : null; // the Commander stays at the command desk
       if (duty === 'chef' && m.modules > 1) { // the chef cooks in the galley on the second floor
