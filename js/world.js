@@ -110,6 +110,9 @@ function disc(c, cx, cy, r, col) {
 // A small costume for the job each colonist asked for: a hat, a suit colour and
 // something in their hand. Anything we don't recognise just gets a plain suit.
 const GEAR = [
+  [/moonbike|explor|scout/, { suit: '#3aa6b8', hat: 'goggles' }],
+  [/rocket/, { suit: '#e8edf5', hat: 'helmet' }],
+  [/photo/, { suit: '#6b5a9a', hat: 'beret' }],
   [/chef|cook|baker|kitchen|empanada/, { suit: '#eef1f6', hat: 'toque' }],
   [/captain|commander|pilot|admiral/, { suit: '#27408b', hat: 'cap' }],
   [/armor|guard|security|soldier|police|defen/, { suit: '#4a5064', hat: 'helmet', item: 'shield' }],
@@ -220,6 +223,10 @@ const THERAPY = ['How are you feeling?', 'Tell me more...', 'Breathe in. Breathe
 const PATIENT = ['Moon dust everywhere...', 'I miss home.', 'Thanks, doc.', 'The bunk is small', 'When is the Beacon?'];
 const SMALLTALK = ['Nice day for it', 'Any news from Earth?', 'Beacon soon?', 'Did you eat?', 'Love this place'];
 const DUTIES = [
+  ['biker', /moonbike|explorer|scout|surround/],
+  ['rocket', /rocket/],
+  ['grower', /food|grower/],
+  ['photo', /astrophoto|photograph/],
   ['guard', /armor|guard|security|soldier|police|defen|protect|warrior|fighter/],
   ['farm', /botan|farm|garden|plant|grow/],
   ['chef', /chef|cook|baker|kitchen|empanada/],
@@ -243,7 +250,128 @@ const STATIONS = {
   comms: { x: 124, step: 16 },
   miner: { x: 404, step: 18, dy: 9 }, // starting spot only: miners roam between dig spots
   build: { x: 524, step: 16 },
+  biker: { x: 300, step: 0, dy: 10 },
+  rocket: { x: 770, step: 0, dy: 15 },
+  grower: { x: 590, step: 0, dy: 13 },
+  photo: { x: 62, step: 0, dy: 14 },
 };
+
+function drawRaider(c, x, y, lk, dir, fr) {
+  const t = y - 15, f = dir > 0 ? 1 : -1, back = f > 0 ? x - 1 : x + 7;
+  R(c, back, t + 5, 2, 5, '#7a5a2a'); R(c, back, t + 5, 2, 1, '#b8955a');          // pack with a bedroll
+  R(c, x + 1, t, 6, 2, '#6b3a1e'); R(c, x + 1, t + 2, 6, 3, lk.skin);               // hair, face
+  R(c, back + (f > 0 ? 0 : 1), t + 2, 1, 9 + fr, '#6b3a1e');                          // long braid
+  R(c, x + 1, t + 1, 6, 1, '#2b3550'); P(c, x + 2, t + 1, '#6fe3ff'); P(c, x + 5, t + 1, '#6fe3ff'); // goggles on the forehead
+  R(c, f > 0 ? x + 3 : x + 2, t + 3, 1, 1, '#15151f'); R(c, f > 0 ? x + 5 : x + 4, t + 3, 1, 1, '#15151f');
+  R(c, x + 1, t + 5, 6, 3, '#2bb3a0'); R(c, x + 1, t + 5, 6, 1, '#5fe0cd');          // tank top
+  R(c, x, t + 5, 1, 5, lk.skin); R(c, x + 7, t + 5, 1, 5, lk.skin); P(c, x, t + 9, '#7a4a2a'); P(c, x + 7, t + 9, '#7a4a2a'); // arms, fingerless gloves
+  R(c, x + 1, t + 8, 6, 1, '#5a3a1e');                                                // belt
+  R(c, x, t + 9, 1, 3, '#3a2a1a'); R(c, x + 7, t + 9, 1, 3, '#3a2a1a'); P(c, x, t + 9, '#b6c0d3'); P(c, x + 7, t + 9, '#b6c0d3'); // holsters
+  R(c, x + 1, t + 9, 6, 2, '#8a6a3a');                                                // shorts
+  if (fr) { R(c, x + 1, t + 11, 2, 2, lk.skin); R(c, x + 5, t + 11, 2, 2, lk.skin); R(c, x + 1, t + 13, 2, 2, '#4a3322'); R(c, x + 5, t + 13, 2, 2, '#4a3322'); }
+  else { R(c, x + 2, t + 11, 2, 2, lk.skin); R(c, x + 4, t + 11, 2, 2, lk.skin); R(c, x + 2, t + 13, 2, 2, '#4a3322'); R(c, x + 4, t + 13, 2, 2, '#4a3322'); }
+}
+
+function drawBike(c, a, t) {
+  const x = Math.round(a.x), y = Math.round(a.y), dir = a.dir >= 0 ? 1 : -1;
+  const rr = (dx, dy, w, h, col) => R(c, dir > 0 ? x + dx : x + 24 - dx - w, y + dy, w, h, col);
+  const pp = (dx, dy, col) => P(c, dir > 0 ? x + dx : x + 23 - dx, y + dy, col);
+  const moving = !(a.bikeS && a.bikeS.state === 'scan');
+  // dust behind
+  if (moving) for (let i = 0; i < 4; i++) { c.globalAlpha = 0.5 - i * 0.1; P(c, dir > 0 ? x - 2 - i * 3 - ((t / 60 | 0) % 2) : x + 26 + i * 3 + ((t / 60 | 0) % 2), y - 1 - (i % 2), '#b8b0a0'); c.globalAlpha = 1; }
+  // rider (a suited scientist) sitting low
+  drawSuited(c, dir > 0 ? x + 6 : x + 10, y - 4, { suit: '#3aa6b8' }, 0);
+  // wheels
+  for (const wx of [1, 16]) {
+    rr(wx, -8, 8, 8, '#15182a'); rr(wx + 1, -7, 6, 6, '#2a3350'); rr(wx + 3, -5, 2, 2, '#b6c0d3');
+    const sp = moving ? (Math.floor(t / 70) % 2) : 0;
+    pp(wx + (sp ? 2 : 5), -7, '#8d96a8'); pp(wx + (sp ? 5 : 2), -2, '#8d96a8');
+  }
+  // frame, tank, seat, handlebar, lamp
+  rr(5, -9, 14, 3, '#e0b030'); rr(6, -10, 8, 1, '#ffd23d'); rr(14, -12, 5, 4, '#e0453a'); rr(4, -11, 6, 2, '#2b3550');
+  rr(17, -14, 1, 5, '#8d96a8'); rr(16, -15, 4, 1, '#8d96a8');
+  pp(22, -11, '#fff2b8'); c.globalAlpha = 0.18; for (let i = 0; i < 9; i++) R(c, dir > 0 ? x + 23 + i : x - i - 1, y - 12 - (i >> 2), 1, 3 + (i >> 1), '#fff2b8'); c.globalAlpha = 1;
+  // scanning: little radar waves from the helmet
+  if (!moving) { const k = ((t / 300) | 0) % 3; c.globalAlpha = 0.7; for (let i = 0; i <= k; i++) R(c, x + 12 - 4 - i * 3, y - 20 - i, 8 + i * 6, 1, '#4de1ff'); c.globalAlpha = 1; }
+}
+
+function drawRocketScene(c, a, t) {
+  const x = Math.round(a.x), y = Math.round(a.y), ph = a.rk.ph;
+  const px0 = x + 28, base = y;                      // rocket stands 28px to the right of Quandale
+  // launch pad
+  R(c, px0 - 9, base - 1, 18, 2, '#4a5064'); R(c, px0 - 11, base + 1, 22, 1, '#2b3550');
+  // scorch mark after the explosion
+  if (ph > 9.3 || ph < 1) { c.globalAlpha = 0.55; R(c, px0 - 12, base + 2, 24, 2, '#15151f'); R(c, px0 - 8, base + 4, 16, 1, '#15151f'); c.globalAlpha = 1; }
+  const shake = ph > 5.5 && ph < 8 ? Math.round(Math.sin(t / 30)) : 0;
+  const lift = ph > 7.8 && ph < 9.3 ? Math.round(Math.pow((ph - 7.8) / 1.5, 2) * 16) : 0;
+  const stages = ph < 5.4 ? Math.floor(ph / 1.0) : 5;       // pieces appear one by one while he builds
+  if (ph < 9.3) {
+    const rx = px0 + shake, ry = base - lift;
+    if (stages >= 1) { R(c, rx - 7, ry - 6, 3, 6, '#e0453a'); R(c, rx + 4, ry - 6, 3, 6, '#e0453a'); R(c, rx - 4, ry - 4, 8, 4, '#c9d2e3'); }   // fins + base
+    if (stages >= 2) { R(c, rx - 4, ry - 16, 8, 12, '#eef1f6'); R(c, rx - 4, ry - 16, 1, 12, '#c9d2e3'); R(c, rx + 3, ry - 16, 1, 12, '#aab4c8'); }
+    if (stages >= 3) { R(c, rx - 4, ry - 26, 8, 10, '#eef1f6'); R(c, rx - 4, ry - 20, 8, 2, '#e0453a'); R(c, rx - 4, ry - 26, 1, 10, '#c9d2e3'); R(c, rx + 3, ry - 26, 1, 10, '#aab4c8'); }
+    if (stages >= 4) { R(c, rx - 3, ry - 29, 6, 3, '#e0453a'); R(c, rx - 2, ry - 31, 4, 2, '#e0453a'); R(c, rx - 1, ry - 33, 2, 2, '#e0453a'); }
+    if (stages >= 5) { R(c, rx - 2, ry - 24, 4, 4, '#6fe3ff'); R(c, rx - 2, ry - 24, 4, 1, '#d8fbff'); }
+    // sparks while hammering
+    if (ph < 5.4 && Math.floor(t / 180) % 2) { P(c, px0 - 9, base - 8 - (stages * 3), '#ffe9a0'); P(c, px0 - 11, base - 6 - (stages * 3), '#ff9a3c'); }
+    // ignition flame
+    if (ph > 6.4 && ph < 9.3) {
+      const big = ph > 7.8 ? 2 : 0, fl = Math.floor(t / 60) % 2;
+      R(c, rx - 2, ry, 4, 3 + big * 3 + fl, '#ffd23d'); R(c, rx - 1, ry + 1, 2, 4 + big * 4 + fl, '#ff7a2a');
+      if (ph > 7.8) for (let i = 0; i < 6; i++) { c.globalAlpha = 0.6; P(c, rx - 6 + i * 2 + (i % 2), base + 1 + (i % 3), '#b8b0a0'); c.globalAlpha = 1; }
+    }
+  }
+  // the explosion
+  if (ph >= 9.3 && ph < 11.6) {
+    const e = (ph - 9.3) / 2.3, cx = px0, cy = base - 16;
+    const r1 = 4 + e * 18, r2 = 3 + e * 11;
+    c.globalAlpha = Math.max(0, 1 - e * 1.1);
+    for (let dy = -r1; dy <= r1; dy++) for (let dx = -r1; dx <= r1; dx++) { const dd = Math.hypot(dx, dy); if (dd <= r1) P(c, cx + dx, cy + dy * 0.8, dd < r2 * 0.6 ? '#fff2b8' : dd < r2 ? '#ffd23d' : dd < r1 * 0.8 ? '#ff7a2a' : '#c43a2a'); }
+    c.globalAlpha = 1;
+    for (let i = 0; i < 14; i++) { const ang = i * 0.9 + 0.4, v = 8 + (i % 4) * 5, tt = e * 1.2; P(c, cx + Math.cos(ang) * v * tt * 2, cy + Math.sin(ang) * v * tt * 2 + 14 * tt * tt * 3, i % 3 ? '#e6ebf3' : '#e0453a'); }  // debris
+  }
+  if (ph >= 9.7 && ph < 13) { // smoke drifting up
+    for (let i = 0; i < 6; i++) { const k = ((t / 400) + i * 0.7) % 4; c.globalAlpha = Math.max(0, 0.5 - k * 0.12); R(c, px0 - 5 + i * 2 + Math.round(Math.sin(t / 500 + i)), base - 4 - k * 6, 3, 2, '#6b6f80'); c.globalAlpha = 1; }
+  }
+  // Quandale: black with soot after the blast
+  const sootK = a.soot || 0;
+  const lk = sootK > 0 ? { ...a.lk, skin: sootK > 0.5 ? '#16161c' : '#6b5a52', hair: '#0e0e12', suit: sootK > 0.5 ? '#26262e' : a.lk.suit } : a.lk;
+  drawPerson(c, x, y, lk, 1, 0, false);
+  if (sootK > 0.5) { const t0 = y - 15; P(c, x + 3, t0 + 2, '#ffffff'); P(c, x + 5, t0 + 2, '#ffffff'); P(c, x + 3, t0 + 3, '#ffffff'); P(c, x + 5, t0 + 3, '#ffffff'); } // white eyes in a black face
+  else if (!a.lk.gear) {} // keep gear on normal
+  // little tag with the attempt number
+  if (ph < 1.6 || ph > 12.4) { /* the bubble carries it */ }
+}
+
+function drawGrower(c, a, t) {
+  const x = Math.round(a.x), y = Math.round(a.y), px0 = x + 12, k = Math.floor(t / 300) % 2;
+  // fenced plot with three rows of crops at different stages
+  R(c, px0 - 2, y - 5, 54, 9, '#5a3a24'); R(c, px0 - 2, y - 5, 54, 1, '#7a5230');
+  for (let i = 0; i < 9; i++) { R(c, px0 - 2 + i * 6, y - 8, 1, 4, '#c9a56a'); }
+  R(c, px0 - 2, y - 8, 54, 1, '#c9a56a'); R(c, px0 - 2, y - 6, 54, 1, '#c9a56a');
+  for (let row = 0; row < 2; row++) for (let i = 0; i < 8; i++) {
+    const g = 1 + (Math.floor(t / 1500 + i * 0.9 + row * 1.7) % 4), cx = px0 + 2 + i * 6, cy = y - 3 + row * 4;
+    R(c, cx, cy - g, 1, g, '#5bd46a'); P(c, cx - 1, cy - g, '#3fa24e'); P(c, cx + 1, cy - g + 1, '#3fa24e');
+    if (g >= 4) P(c, cx, cy - g - 1, row ? '#ff5d6c' : '#ffd23d');
+  }
+  // scarecrow
+  R(c, px0 + 56, y - 16, 1, 17, '#9a6a3a'); R(c, px0 + 52, y - 13, 9, 1, '#9a6a3a'); R(c, px0 + 55, y - 19, 3, 3, '#e8c26a'); R(c, px0 + 53, y - 20, 7, 1, '#7a4a2a'); R(c, px0 + 54, y - 12, 5, 4, '#c43a2a');
+  // Sibieyo with a hoe
+  drawPerson(c, x, y, a.lk, 1, 0, false);
+  R(c, x + 9, y - 12 + (k ? 3 : 0), 1, 11 - (k ? 3 : 0), '#9a6a3a'); R(c, x + 9, y - 13 + (k ? 3 : 0), 4, 1, '#b6c0d3');
+  if (k) P(c, x + 14, y - 1, '#7a5230');
+}
+
+function drawPhotographer(c, a, t) {
+  const x = Math.round(a.x), y = Math.round(a.y);
+  drawPerson(c, x, y, a.lk, 1, 0, false);
+  // tripod with a camera pointing at the sky
+  const tx = x + 14;
+  R(c, tx, y - 10, 1, 10, '#6b6f80'); line(c, tx, y - 10, tx - 5, y, '#6b6f80'); line(c, tx, y - 10, tx + 5, y, '#6b6f80');
+  R(c, tx - 3, y - 16, 7, 5, '#2b3550'); R(c, tx - 3, y - 16, 7, 1, '#4a5a7a'); R(c, tx + 3, y - 20, 4, 6, '#15182a'); R(c, tx + 4, y - 21, 2, 1, '#6fe3ff');
+  const k = Math.floor(t / 100) % 40;
+  if (k === 0 || k === 1) { c.globalAlpha = 0.8; R(c, tx - 1, y - 18, 4, 3, '#ffffff'); c.globalAlpha = 1; for (let i = 0; i < 4; i++) P(c, tx + 5 + i * 3, y - 26 - i * 3, '#ffffff'); }
+}
 
 function drawKitchenChef(c, a, t) {
   const x = Math.round(a.x), f = Math.round(a.y), kx = L.DORM_X + 36, k = Math.floor(t / 280) % 2;
@@ -268,6 +396,10 @@ function drawDuty(c, a, t) {
   const k = Math.floor(t / 260) % 2, dir = a.dir || 1;
   const sx = dir > 0 ? x + 9 : x - 2;
   switch (d) {
+    case 'biker': drawBike(c, a, t); break;
+    case 'rocket': drawRocketScene(c, a, t); break;
+    case 'grower': drawGrower(c, a, t); break;
+    case 'photo': drawPhotographer(c, a, t); break;
     case 'fighter': {
       // alien fighter: red armour, orange visor, rifle on the back, flamethrower in the hands
       const t0 = y - 15, f = dir > 0 ? 1 : -1, fr = a.pause > 0 ? 0 : a.frame;
@@ -320,9 +452,8 @@ function drawDuty(c, a, t) {
       const h = a.dig, f = dir > 0 ? 1 : -1;
       const digging = h && h.state === 'dig';
       const swing = digging ? Math.floor(t / 230) % 2 : 0;
-      drawSuited(c, x, y, a.lk, a.frame && !digging ? 1 : 0);
-      // helmet lamp
-      P(c, x + 4, y - 15, '#ffe9a0');
+      if (a.c.look === 'raider') drawRaider(c, x, y, a.lk, dir, a.frame && !digging ? 1 : 0);
+      else { drawSuited(c, x, y, a.lk, a.frame && !digging ? 1 : 0); P(c, x + 4, y - 15, '#ffe9a0'); }
       // shovel: raised, then driven into the ground
       const hx = f > 0 ? x + 9 : x - 2, bx = f > 0 ? x + 14 : x - 7;
       if (swing) { for (let i = 0; i < 6; i++) P(c, hx + f * i, y - 11 + i * 1.5, '#9a6a3a'); R(c, bx - (f > 0 ? 0 : 1), y - 2, 3, 2, '#b6c0d3'); }
@@ -386,6 +517,7 @@ const ICONS = {
   heart:   { c: ['#ff5d6c', '#ffffff'], b: ['.x.x.', 'xxxxx', 'xxxxx', '.xxx.', '..x..'] },
 };
 const ICON_FOR = [
+  [/moonbike|explor|scout/, 'star'], [/rocket/, 'flame'], [/photo/, 'flask'], [/food|grower/, 'plant'],
   [/chef|cook|baker|kitchen|empanada/, 'chef'], [/botan|farm|garden|plant/, 'plant'],
   [/repair|fix|mechanic|technician|builder|build|engineer|construct|plumb|weld|solar|electric/, 'wrench'],
   [/fight|alien|flame/, 'flame'], [/therap|medic|doctor|nurse|health|psych/, 'cross'],
@@ -1143,6 +1275,38 @@ export class World {
     }
   }
 
+  // ---- SugMabals: scouts the moon on a moonbike ----
+  bikeStep(a, t, dt) {
+    const h = a.bikeS || (a.bikeS = { state: 'ride', t0: t, tx: a.x, ty: a.y });
+    const G = this.G;
+    if (h.state === 'scan') {
+      a.frame = 0;
+      if (t - h.t0 > 1800) { h.state = 'ride'; h.t0 = t; h.tx = 30 + Math.random() * 690; h.ty = G + 6 + Math.random() * 18; }
+      return;
+    }
+    const dx = h.tx - a.x, dy = h.ty - a.y, d = Math.hypot(dx, dy);
+    if (d < 2) { h.state = 'scan'; h.t0 = t; return; }
+    const sp = 0.045 * dt;
+    a.x += (dx / d) * Math.min(sp, d); a.y += (dy / d) * Math.min(sp, d);
+    if (Math.abs(dx) > 1) a.dir = dx > 0 ? 1 : -1;
+    a.ft += dt; if (a.ft > 70) { a.ft = 0; a.frame ^= 1; }
+    if (h.t0 === t || (a.x < 0)) h.t0 = t;
+  }
+
+  // ---- Quandale: builds a rocket, it blows up, he is black, and he starts over (a loop of 14 seconds) ----
+  rocketStep(a, t) {
+    const per = 14000, n = Math.floor(t / per), ph = (t % per) / 1000;
+    a.rk = { n: n + 1, ph };
+    a.say = '';
+    if (ph < 5.4) { a.soot = 0; if (ph > 0.4 && ph < 1.4) a.say = n ? 'Attempt #' + (n + 1) + '. This time.' : 'I can build a rocket.'; }
+    else if (ph < 8) { if (ph > 5.8 && ph < 7.7) a.say = ['3...', '2...', '1...'][Math.min(2, Math.floor((ph - 5.8) / 0.65))]; }
+    else if (ph < 9.3) a.say = '';
+    else if (ph < 10.2) a.say = 'BOOM!';
+    else if (ph < 12.6) { a.soot = 1; if (ph > 10.6) a.say = ph < 11.6 ? '*cough*' : 'It was a small boom.'; }
+    else { a.soot = Math.max(0, 1 - (ph - 12.6) / 0.8); if (ph > 12.9) a.say = 'Again.'; }
+    a.dir = -1; a.frame = 0;
+  }
+
   // ---- little conversations ------------------------------------------------
   tickChats(t, dt) {
     this.chatT = (this.chatT == null ? 2500 : this.chatT) - dt;
@@ -1202,21 +1366,23 @@ export class World {
         const n = (this._duty[duty] = (this._duty[duty] || 0) + 1) - 1;
         a.duty = duty; a.roam = !!st.roam;
         a.fighter = duty === 'fighter';
-        a.miner = duty === 'miner';
-        if (h.kind === 'dorm' && !a.fighter && !a.miner) { // off shift they sleep and hang around in their own room
+        a.miner = duty === 'miner'; a.biker = duty === 'biker'; a.rocket = duty === 'rocket';
+        a.always = ['fighter', 'miner', 'biker', 'rocket', 'grower', 'photo'].includes(duty); // these jobs are never on shift, they are out all day
+        if (h.kind === 'dorm' && !a.always) { // off shift they sleep and hang around in their own room
           const lv = h.count > 8 ? 4 : 2;
           a.hx = this.bedX(L.DORM_X, Math.floor(h.slot / lv)) + 3 + rr() * 6;
           a.hy = this.modY(h.module).yB - 4;
           a.phase = rr() * 60;
         }
         a.y = G + 4 + (st.dy || 0);
+        if (a.biker) { a.minX = 30; a.maxX = 720; }
         if (st.patrol) {
           a.minX = st.patrol[0]; a.maxX = st.patrol[1];
           a.x = a.minX + ((n * 53) % (a.maxX - a.minX));
           a.speed = 0.01 + rr() * 0.006; a.sw = rr() * 6;
         } else {
           a.x = st.x + st.step * n;
-          a.static = true;
+          a.static = !a.biker;
         }
         this.actors.push(a);
         continue;
@@ -1379,8 +1545,10 @@ export class World {
       }
       if (a.fighter) this.huntStep(a, t, dt);
       if (a.miner) this.digStep(a, t, dt);
+      if (a.biker) this.bikeStep(a, t, dt);
+      if (a.rocket) this.rocketStep(a, t);
       if (a.roam && !a.off) a.y = G + 3 + Math.round(5 * (1 + Math.sin(t / 1500 + a.sw)));
-      if (!a.static && !a.off && !a.chat && !a.fighter && !a.miner) {
+      if (!a.static && !a.off && !a.chat && !a.always) {
         if (a.pause > 0) a.pause -= dt;
         else {
           a.x += a.dir * a.speed * dt;
@@ -1408,6 +1576,7 @@ export class World {
         drawPerson(c, a.x, a.y, a.lk, a.dir, a.pause > 0 ? 0 : a.frame, a.c.founder);
         c.globalAlpha = 1;
       }
+      if (a.say) this.bubbles.push({ x: a.x + 4, y: a.y - 18, text: a.say });
       if (a.desk) {
         const line = DESK_LINES[Math.floor(t / 7000) % DESK_LINES.length];
         if ((t % 7000) < 5200) this.bubbles.push({ x: a.x + 4, y: a.y - 18, text: line });

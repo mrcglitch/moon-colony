@@ -5,7 +5,7 @@
   "day": 1,
   "updated": "2026-12-10",
   "stats": {
-    "followers": 20,
+    "followers": 21,
     "shares": 14
   },
   "oxygen": {
@@ -48,7 +48,8 @@
       "points": {
         "week": 134,
         "all": 134
-      }
+      },
+      "handle": "flintandsteel_94"
     },
     {
       "name": "Carter",
@@ -57,7 +58,8 @@
       "points": {
         "week": 29,
         "all": 29
-      }
+      },
+      "handle": "carter_j_loftus"
     },
     {
       "name": "neegy",
@@ -97,7 +99,8 @@
       "points": {
         "week": 29,
         "all": 29
-      }
+      },
+      "handle": "oli_p_20_"
     },
     {
       "name": "Brady",
@@ -106,7 +109,8 @@
       "points": {
         "week": 26,
         "all": 26
-      }
+      },
+      "handle": "brady_leonidas"
     },
     {
       "name": "Lexton",
@@ -155,7 +159,8 @@
       "points": {
         "week": 26,
         "all": 26
-      }
+      },
+      "handle": "kinou530"
     },
     {
       "name": "Rayan",
@@ -164,7 +169,8 @@
       "points": {
         "week": 26,
         "all": 26
-      }
+      },
+      "handle": "la7hol"
     },
     {
       "name": "Sam",
@@ -173,7 +179,8 @@
       "points": {
         "week": 28,
         "all": 28
-      }
+      },
+      "handle": "seasonaldesigner"
     },
     {
       "name": "AJ",
@@ -182,7 +189,8 @@
       "points": {
         "week": 26,
         "all": 26
-      }
+      },
+      "handle": "aj_lwk"
     },
     {
       "name": "Brycen",
@@ -201,7 +209,8 @@
       "points": {
         "week": 26,
         "all": 26
-      }
+      },
+      "handle": "brodricklee2007"
     },
     {
       "name": "Gaara",
@@ -210,15 +219,88 @@
       "points": {
         "week": 26,
         "all": 26
-      }
+      },
+      "handle": "the_red_sandd"
     },
     {
       "name": "Blue Nova",
-      "role": "Miner",
+      "role": "Miner (rare minerals)",
       "joined": 1,
       "points": {
-        "week": 37,
-        "all": 37
+        "week": 40,
+        "all": 40
+      },
+      "handle": "blue97038",
+      "look": "raider"
+    },
+    {
+      "name": "SugMabals",
+      "handle": "indieglobal2k",
+      "role": "Scientist (moonbike surroundings)",
+      "joined": 1,
+      "points": {
+        "week": 23,
+        "all": 23
+      }
+    },
+    {
+      "name": "Zeke",
+      "handle": "zeke_jaeger37",
+      "role": "Astrophotographer",
+      "joined": 1,
+      "points": {
+        "week": 29,
+        "all": 29
+      }
+    },
+    {
+      "name": "Sibieyo",
+      "handle": "sibieyo",
+      "role": "Food grower (for the crew)",
+      "joined": 1,
+      "points": {
+        "week": 29,
+        "all": 29
+      }
+    },
+    {
+      "name": "Johny",
+      "handle": "johnytran471",
+      "role": "Greenhouse farmer",
+      "joined": 1,
+      "points": {
+        "week": 29,
+        "all": 29
+      }
+    },
+    {
+      "name": "Mercury",
+      "handle": "mercuryelement80",
+      "role": "Head scientist",
+      "joined": 1,
+      "points": {
+        "week": 29,
+        "all": 29
+      }
+    },
+    {
+      "name": "Quandale Dingle the 3rd",
+      "handle": "racemcg",
+      "role": "Rocket scientist",
+      "joined": 1,
+      "points": {
+        "week": 32,
+        "all": 32
+      }
+    },
+    {
+      "name": "AP",
+      "handle": "arthur_perrett_",
+      "role": "Avionics engineer / fabricator",
+      "joined": 1,
+      "points": {
+        "week": 26,
+        "all": 26
       }
     }
   ],
@@ -232,7 +314,7 @@
     },
     {
       "day": 1,
-      "followers": 20,
+      "followers": 21,
       "oxygen": 100,
       "colonists": 20
     }
@@ -240,7 +322,7 @@
   "log": [
     {
       "day": 1,
-      "text": "20 followers: Module 2 is built, 16 more bunks open. 19 colonists moved in. 14 shares sent the first oxygen canister (+5%), back to 100%. The Beacon needs 100 followers per segment, 2,000 to finish it."
+      "text": "21 followers and 26 colonists. Module 2 is built. SugMabals scouts the moon on a bike, Sibieyo grows food, Quandale keeps trying to launch a rocket. The Beacon needs 100 followers per segment."
     },
     {
       "day": 0,
