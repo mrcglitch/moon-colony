@@ -373,7 +373,7 @@ export class World {
   }
 
   drawEarth(c) {
-    const cx = this.W - 130, cy = 74 + this.skyPad, r = 24;
+    const cx = 700, cy = this.G - 175, r = 24; // low enough to share the first view with the colony
     this.earth = { x: cx, y: cy, r };
     const Lx = -0.62, Ly = -0.32, Lz = 0.72;
     const rr = mulberry(99);

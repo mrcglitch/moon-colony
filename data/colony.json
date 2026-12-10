@@ -5,7 +5,7 @@
   "day": 1,
   "updated": "2026-12-10",
   "stats": {
-    "followers": 19,
+    "followers": 20,
     "shares": 14
   },
   "oxygen": {
@@ -227,7 +227,7 @@
     },
     {
       "day": 1,
-      "followers": 19,
+      "followers": 20,
       "oxygen": 100,
       "colonists": 20
     }
@@ -235,7 +235,7 @@
   "log": [
     {
       "day": 1,
-      "text": "19 colonists moved in. 19 followers: one more follow builds the next module. 14 shares sent the first oxygen canister (+5%), back to 100%. Only 6 bunks, so 14 are in Crater Camp. Emmanuel leads the ranking with 134 points."
+      "text": "20 followers: Module 2 is built, 6 more bunks open. 19 colonists moved in. 14 shares sent the first oxygen canister (+5%), back to 100%. The Beacon needs 100 followers per segment, 2,000 to finish it."
     },
     {
       "day": 0,

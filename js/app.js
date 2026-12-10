@@ -621,7 +621,8 @@ async function boot() {
   renderHud();
   setTab('join');
   resize();
-  cam.z = 3; focusDorm(); anim.ms = 1;
+  const span = vw < 700 ? 720 : world.W; // phones: depot to Earth; wide screens: the whole colony
+  cam.z = Math.max(minZoom(), vw / span * 0.98); cam.x = vw < 700 ? 430 : world.W / 2; cam.y = world.H; clampCam(); anim = null; // open on the whole colony width, ground at the bottom, Earth in the sky
   window.addEventListener('resize', resize);
   new ResizeObserver(resize).observe(cv);
   // ?h=handle, or the handle this visitor found last time
