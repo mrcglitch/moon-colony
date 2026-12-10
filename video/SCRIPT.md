@@ -47,3 +47,7 @@ Find your bunk → link in bio
 
 - The colonist names in the video are made up for the trailer. From Day 1, the daily videos use real commenters.
 - Timings live in `video/film.js` (the `T` table). When the VO arrives, the scenes get re-timed to it and the audio is mixed in.
+
+## Day 1 reel
+
+Built from the real data: `FILM=film1 AUDIO=video/audio/day1/final.m4a OUT=video/out/day1-reel.mp4 node video/record.mjs`, cover `THUMB=thumb1 OUT=cover_day1.png node video/thumb.mjs`, audio `video/mix1.sh`. Scene times in `video/film1.js` follow the VO word timings.

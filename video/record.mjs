@@ -28,7 +28,7 @@ await page.route('http://film.local/**', (route) => {
 page.on('pageerror', (e) => console.error('[page error]', e.message));
 page.on('console', (m) => { if (m.type() === 'error') console.error('[page]', m.text()); });
 
-await page.goto('http://film.local/video/film.html');
+await page.goto(`http://film.local/video/${process.env.FILM || 'film'}.html`);
 const total = await page.evaluate(async () => { await window.filmReady; return window.filmFrames; });
 console.log(`film: ${total} frames at ${FPS}fps (${(total / FPS).toFixed(1)}s)`);
 
