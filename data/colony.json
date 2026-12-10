@@ -5,7 +5,7 @@
   "day": 1,
   "updated": "2026-12-10",
   "stats": {
-    "followers": 2,
+    "followers": 18,
     "shares": 6
   },
   "oxygen": {
@@ -198,6 +198,15 @@
         "week": 20,
         "all": 20
       }
+    },
+    {
+      "name": "Blue Nova",
+      "role": "Miner",
+      "joined": 1,
+      "points": {
+        "week": 20,
+        "all": 20
+      }
     }
   ],
   "shops": [],
@@ -210,15 +219,15 @@
     },
     {
       "day": 1,
-      "followers": 2,
+      "followers": 18,
       "oxygen": 95,
-      "colonists": 19
+      "colonists": 20
     }
   ],
   "log": [
     {
       "day": 1,
-      "text": "18 colonists moved in. Only 6 bunks. 13 are sleeping in Crater Camp. Beacon: 3 of 20 segments."
+      "text": "19 colonists moved in and the colony reached 18 followers. Only 6 bunks, so 14 are sleeping in Crater Camp. 2 more follows build the next module. Beacon: 3 of 20 segments."
     },
     {
       "day": 0,
