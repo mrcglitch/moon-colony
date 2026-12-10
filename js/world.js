@@ -107,14 +107,62 @@ function disc(c, cx, cy, r, col) {
 }
 
 // ---- sprites ---------------------------------------------------------------
+// A small costume for the job each colonist asked for: a hat, a suit colour and
+// something in their hand. Anything we don't recognise just gets a plain suit.
+const GEAR = [
+  [/chef|cook|baker|kitchen|empanada/, { suit: '#eef1f6', hat: 'toque' }],
+  [/captain|commander|pilot|admiral/, { suit: '#27408b', hat: 'cap' }],
+  [/armor|guard|security|soldier|police|defen/, { suit: '#4a5064', hat: 'helmet', item: 'shield' }],
+  [/repair|fix|mechanic|technician|builder|build|engineer|construct|plumb|weld|solar|electric/, { suit: '#ff8a2a', hat: 'hard', item: 'wrench' }],
+  [/mine|miner|dig/, { suit: '#9a6a3a', hat: 'hard', item: 'pick' }],
+  [/scien|geolog|astro|lab|research|botan|biolog|chem/, { suit: '#e8edf5', hat: 'goggles' }],
+  [/therap|medic|doctor|nurse|health|psych/, { suit: '#35c4a0', hat: 'none', item: 'cross' }],
+  [/janitor|clean|sweep|custodian/, { suit: '#3f7fe0', hat: 'capblue', item: 'mop' }],
+  [/comm|radio|antenna|signal|\bit\b|network|operator/, { suit: '#8a6cf0', hat: 'headset' }],
+  [/artist|paint|design|\bai\b|musician|dj|poet|writer/, { suit: '#ff5d9e', hat: 'beret' }],
+  [/seller|market|shop|owner|trader|merchant|store/, { suit: '#b8741a', hat: 'none', item: 'crate' }],
+  [/farm|garden|plant/, { suit: '#5bd46a', hat: 'strawhat' }],
+];
+
+export function gearFor(role) {
+  const r = String(role || '').toLowerCase();
+  for (const [re, g] of GEAR) if (re.test(r)) return g;
+  return null;
+}
+
 export function looksFor(handle, role) {
   const h = strHash(handle || 'x');
   const r = strHash((role || 'colonist').toLowerCase());
+  const gear = gearFor(role);
   return {
     skin: SKIN[h % SKIN.length],
     hair: HAIR[(h >>> 4) % HAIR.length],
-    suit: SUIT[r % SUIT.length],
+    suit: gear ? gear.suit : SUIT[r % SUIT.length],
+    gear,
   };
+}
+
+function drawGear(c, x, t, g, dir) {
+  const side = dir > 0 ? x + 5 : x - 1; // hand side
+  switch (g.hat) {
+    case 'toque': R(c, x + 1, t - 1, 3, 1, '#ffffff'); R(c, x + 1, t - 2, 3, 1, '#ffffff'); P(c, x + 2, t - 3, '#ffffff'); break;
+    case 'cap': R(c, x + 1, t - 1, 3, 1, '#27408b'); R(c, x, t, 5, 1, '#27408b'); P(c, x + 2, t - 1, '#ffd23d'); break;
+    case 'capblue': R(c, x + 1, t - 1, 3, 1, '#3f7fe0'); R(c, x, t, 5, 1, '#3f7fe0'); break;
+    case 'helmet': R(c, x + 1, t - 1, 3, 1, '#8d96a8'); R(c, x, t, 5, 2, '#8d96a8'); P(c, x + 1, t + 1, '#4a5064'); P(c, x + 3, t + 1, '#4a5064'); break;
+    case 'hard': R(c, x + 1, t - 1, 3, 1, '#ffcf3d'); R(c, x, t, 5, 1, '#ffcf3d'); break;
+    case 'goggles': R(c, x, t + 1, 5, 1, '#2b3550'); P(c, x + 1, t + 1, '#6fe3ff'); P(c, x + 3, t + 1, '#6fe3ff'); break;
+    case 'headset': P(c, x, t + 1, '#1a1f33'); P(c, x + 4, t + 1, '#1a1f33'); R(c, x + 1, t - 1, 3, 1, '#1a1f33'); P(c, x + 4, t - 1, '#ff5d6c'); P(c, x + 4, t - 2, '#ff5d6c'); break;
+    case 'beret': R(c, x, t, 4, 1, '#ff5d9e'); R(c, x + 1, t - 1, 3, 1, '#ff5d9e'); break;
+    case 'strawhat': R(c, x - 1, t, 7, 1, '#e8c26a'); R(c, x + 1, t - 1, 3, 1, '#e8c26a'); break;
+  }
+  switch (g.item) {
+    case 'wrench': R(c, side, t + 4, 1, 3, '#b6c0d3'); P(c, side, t + 3, '#7f8aa2'); break;
+    case 'pick': R(c, side, t + 3, 1, 4, '#9a6a3a'); R(c, side - 1, t + 3, 3, 1, '#b6c0d3'); break;
+    case 'shield': R(c, side, t + 4, 2, 3, '#b6c0d3'); P(c, side, t + 5, '#ffd23d'); break;
+    case 'cross': P(c, x + 2, t + 3, '#ffffff'); P(c, x + 2, t + 5, '#ffffff'); R(c, x + 1, t + 4, 3, 1, '#ffffff'); break;
+    case 'mop': R(c, side, t + 2, 1, 7, '#c9a56a'); R(c, side - (dir > 0 ? 0 : 1), t + 8, 2, 1, '#e6ebf3'); break;
+    case 'crate': R(c, side, t + 5, 2, 2, '#b8741a'); P(c, side, t + 5, '#e0a24a'); break;
+  }
 }
 
 // Indoor colonist, 5x9, feet on row y-1.
@@ -131,6 +179,7 @@ function drawPerson(c, x, y, lk, dir, frame, founder) {
   R(c, x + 1, t + 6, 3, 1, PAL.m1);
   if (frame) { R(c, x + 1, t + 7, 1, 2, PAL.m1); R(c, x + 3, t + 7, 1, 2, PAL.m1); }
   else { R(c, x + 2, t + 7, 1, 2, PAL.m1); P(c, x + 1, t + 8, PAL.m1); }
+  if (lk.gear) drawGear(c, x, t, lk.gear, dir);
 }
 
 // Outdoor colonist in a suit, 5x9.
@@ -146,6 +195,81 @@ function drawSuited(c, x, y, lk, bob) {
   P(c, x - 1, t + 4, PAL.m3);
   R(c, x + 1, t + 7, 1, 2 + bob, PAL.m3);
   R(c, x + 3, t + 7, 1, 2 + bob, PAL.m3);
+}
+
+// ---- jobs: where people spend their day ------------------------------------
+// Everyone has a bunk, but the job they asked for decides where you find them:
+// the guard patrols outside, the botanist tends a planter, the builder hammers
+// at the work site and so on. Jobs we don't recognise just stay home.
+const DUTIES = [
+  ['guard', /armor|guard|security|soldier|police|defen|protect|warrior|fighter/],
+  ['farm', /botan|farm|garden|plant|grow/],
+  ['chef', /chef|cook|baker|kitchen|empanada/],
+  ['comms', /comm|radio|antenna|signal|\bit\b|network|operator/],
+  ['miner', /mine|miner|dig/],
+  ['janitor', /janitor|clean|sweep|custodian/],
+  ['build', /repair|fix|mechanic|technician|builder|build|engineer|construct|plumb|weld|solar|electric/],
+];
+export function dutyFor(role) {
+  const r = String(role || '').toLowerCase();
+  for (const [id, re] of DUTIES) if (re.test(r)) return id;
+  return null;
+}
+// where each duty is done: anchor x, which way extra people spread, and patrol range
+const STATIONS = {
+  guard: { patrol: [70, 300] },
+  janitor: { patrol: [196, 292] },
+  farm: { x: 168, step: -16 },
+  chef: { x: 204, step: -18 },
+  comms: { x: 124, step: 16 },
+  miner: { x: 404, step: 18, dy: 9 },
+  build: { x: 524, step: 16 },
+};
+
+function drawDuty(c, a, t) {
+  const x = Math.round(a.x), y = Math.round(a.y), d = a.duty;
+  const k = Math.floor(t / 260) % 2, dir = a.dir || 1;
+  const sx = dir > 0 ? x + 6 : x - 2;
+  switch (d) {
+    case 'guard':
+      drawSuited(c, x, y, a.lk, a.pause > 0 ? 0 : a.frame);
+      R(c, sx, y - 14, 1, 12, '#b6c0d3'); P(c, sx, y - 15, '#ffd23d');
+      break;
+    case 'janitor':
+      drawSuited(c, x, y, a.lk, a.pause > 0 ? 0 : a.frame);
+      R(c, sx, y - 9, 1, 9, '#c9a56a'); R(c, sx - (dir > 0 ? 0 : 1), y - 1, 2, 1, '#e6ebf3');
+      break;
+    case 'farm':
+      R(c, x + 7, y - 2, 11, 2, '#7a4a2a');
+      for (let i = 0; i < 3; i++) { R(c, x + 9 + i * 3, y - 5 + ((k + i) % 2 ? 0 : 1), 1, 3, '#5bd46a'); P(c, x + 8 + i * 3, y - 5 + ((k + i) % 2 ? 0 : 1), '#3fa24e'); }
+      drawSuited(c, x, y, a.lk, 0);
+      R(c, x + 5, y - 5, 2, 2, '#4de1ff');
+      if (Math.floor(t / 180) % 3 === 0) { P(c, x + 7, y - 4, '#a6f2ff'); P(c, x + 8, y - 3, '#a6f2ff'); }
+      break;
+    case 'chef':
+      drawSuited(c, x, y, a.lk, 0);
+      R(c, x + 7, y - 1, 5, 1, '#4a5064');
+      P(c, x + 9, y - 2, '#ff9a3c'); P(c, x + 8, y - 2, k ? '#ffd23d' : '#ff9a3c'); P(c, x + 10, y - 2, k ? '#ff9a3c' : '#ffd23d');
+      R(c, x + 7, y - 5, 5, 3, '#6b7389'); R(c, x + 7, y - 5, 5, 1, '#8d96a8');
+      P(c, x + 9, y - 7 - k, 'rgba(255,255,255,0.7)');
+      break;
+    case 'comms':
+      drawSuited(c, x, y, a.lk, 0);
+      R(c, x + 7, y - 9, 1, 9, '#7f8aa2'); R(c, x + 5, y - 10, 5, 2, '#b6c0d3'); P(c, x + 7, y - 12, k ? '#ff5d6c' : '#7f2a35');
+      break;
+    case 'miner':
+      drawSuited(c, x, y, a.lk, k);
+      R(c, x + 5, y - (k ? 8 : 5), 1, 5, '#9a6a3a'); R(c, x + 4, y - (k ? 9 : 6), 3, 1, '#b6c0d3');
+      R(c, x + 9, y - 2, 4, 2, '#7f8aa2'); P(c, x + 11, y - 3, '#b6c0d3');
+      break;
+    case 'build':
+      drawSuited(c, x, y, a.lk, k ? 1 : 0);
+      R(c, x + 5, y - (k ? 11 : 6), 1, 4, '#b6c0d3'); R(c, x + 4, y - (k ? 12 : 7), 3, 1, '#7f8aa2');
+      R(c, x + 9, y - 2, 7, 2, '#b8741a'); R(c, x + 9, y - 2, 7, 1, '#e0a24a');
+      if (!k) { P(c, x + 8, y - 4, '#ffcf3d'); P(c, x + 7, y - 6, '#ffffff'); }
+      break;
+    default: drawSuited(c, x, y, a.lk, 0);
+  }
 }
 
 // ---- the world ---------------------------------------------------------------
@@ -764,13 +888,31 @@ export class World {
     const homeKey = (cc) => cc.handle + '|' + JSON.stringify(cc.home);
     const prev = new Map((this.actors || []).map((a) => [homeKey(a.c), a]));
     this.actors = [];
+    this._duty = {};
     for (const col of m.cols) {
       const h = col.home;
       if (!h) continue;
       const old = prev.get(homeKey(col));
-      if (old) { old.c = col; this.actors.push(old); continue; }
+      if (old) { old.c = col; if (old.duty) this._duty[old.duty] = (this._duty[old.duty] || 0) + 1; this.actors.push(old); continue; }
       const lk = looksFor(col.handle, col.role);
       const a = { c: col, lk, kind: h.kind, dir: rr() < 0.5 ? -1 : 1, frame: 0, ft: 0, pause: rr() * 3000, speed: 0.008 + rr() * 0.01 };
+      const duty = (h.kind === 'dorm' || h.kind === 'camp') ? dutyFor(col.role) : null;
+      if (duty) {
+        const st = STATIONS[duty];
+        const n = (this._duty[duty] = (this._duty[duty] || 0) + 1) - 1;
+        a.duty = duty;
+        a.y = G + 3 + (st.dy || 0);
+        if (st.patrol) {
+          a.minX = st.patrol[0]; a.maxX = st.patrol[1];
+          a.x = a.minX + ((n * 53) % (a.maxX - a.minX));
+          a.speed = 0.01 + rr() * 0.006;
+        } else {
+          a.x = st.x + st.step * n;
+          a.static = true;
+        }
+        this.actors.push(a);
+        continue;
+      }
       if (h.kind === 'dorm') {
         const { yB } = this.modY(h.module);
         a.minX = L.DORM_X + 28; a.maxX = L.DORM_X + L.DORM_W - 12;
@@ -933,6 +1075,8 @@ export class World {
         R(c, a.x + 1, a.y - 8, 3, 2, a.lk.skin);
         P(c, a.x + 3, a.y - 7, '#111');
         R(c, a.x, a.y - 6, 5, 3, a.lk.suit);
+      } else if (a.duty) {
+        drawDuty(c, a, t);
       } else if (a.kind === 'camp') {
         drawSuited(c, a.x, a.y, a.lk, (Math.floor(t / 600 + a.x) % 2));
       } else {

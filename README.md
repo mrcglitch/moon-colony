@@ -37,3 +37,7 @@ The site works out the rest itself:
 ## House rules
 
 Every number is real. Points, votes and homes are never sold. Paid things carry a sponsor sign. Handles are checked before they appear, and anyone can ask to be removed.
+
+## Jobs on the map
+
+Each colonist's job changes how they look and where they spend the day (see `GEAR` and `DUTIES` in `js/world.js`): guards patrol outside, botanists tend a planter, chefs cook at a fire, builders hammer at the work site, comms staff man an antenna, miners dig, janitors sweep. Jobs we don't recognise stay home. Add a keyword to the table to teach it a new job.
