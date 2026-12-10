@@ -4,7 +4,8 @@ export const cleanHandle = (h) => String(h || '').trim().replace(/^@/, '').repla
 
 export const DEFAULT_RULES = {
   followsPerModule: 20,
-  bunksPerModule: 8,
+  bunksPerModule: 16,
+  bunksFirstFloor: 8,
   sharesPerCanister: 10,
   canisterOxygen: 5,
   beaconSegments: 20,
@@ -28,6 +29,7 @@ export function buildModel(d) {
     label: cleanHandle(c.handle) ? '@' + cleanHandle(c.handle) : String(c.name || '').trim().slice(0, 24),
     handle: cleanHandle(c.handle) || slug(c.name),
     role: String(c.role || 'Colonist').slice(0, 40),
+    look: c.look ? String(c.look).slice(0, 20) : '',
     fact: String(c.fact || '').slice(0, 140),
     joined: Number(c.joined) || 0,
     points: { week: Number(c.points?.week) || 0, all: Number(c.points?.all) || 0 },
@@ -53,12 +55,15 @@ export function buildModel(d) {
   if (aptsOpen) byAll.filter((c) => c.points.all > 0).slice(0, R.apartments).forEach((c, i) => { c.home = { kind: 'apt', idx: i }; taken.add(c); });
   if (podsOpen) byWeek.filter((c) => !taken.has(c) && c.points.week > 0).slice(0, R.pods).forEach((c, i) => { c.home = { kind: 'pod', idx: i }; taken.add(c); });
 
-  const cap = modules * R.bunksPerModule;
+  // the Command floor has 8 bunks, every module above it has 16
+  const capOf = (i) => (i === 0 ? R.bunksFirstFloor : R.bunksPerModule);
+  const baseOf = (i) => (i === 0 ? 0 : R.bunksFirstFloor + (i - 1) * R.bunksPerModule);
+  const cap = baseOf(modules);
   // bunks go to the highest-ranked colonists (all-time points, then who joined first)
   const dormers = [founder, ...byAll.filter((c) => !taken.has(c))].filter(Boolean);
   let slot = 0, camp = 0;
   for (const c of dormers) {
-    if (slot < cap) { c.home = { kind: 'dorm', module: Math.floor(slot / R.bunksPerModule), slot: slot % R.bunksPerModule, tier: slot < 4 ? 'suite' : slot < 12 ? 'standard' : 'basic' }; slot++; }
+    if (slot < cap) { let mi = 0; while (slot >= baseOf(mi + 1)) mi++; c.home = { kind: 'dorm', module: mi, slot: slot - baseOf(mi), count: capOf(mi), tier: slot < 4 ? 'suite' : slot < 12 ? 'standard' : 'basic' }; slot++; }
     else c.home = { kind: 'camp', idx: camp++ };
   }
 
@@ -90,6 +95,9 @@ export function buildModel(d) {
     podsOpen, podCount: R.pods, podsUnlockAt: R.podsUnlockAt,
     aptsOpen, aptsUnlockDay: R.apartmentsUnlockDay,
     campCount: camp,
+    bunks: cap,
+    bunksOf: capOf,
+    bunkBase: baseOf,
     followsPerModule: R.followsPerModule,
     nextProgress: followers % R.followsPerModule,
     shops: (d.shops || []).slice(0, 3).map((s) => ({ name: String(s.name || '').toUpperCase().slice(0, 16), handle: cleanHandle(s.handle), sponsor: !!s.sponsor })),

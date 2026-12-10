@@ -368,7 +368,7 @@ function cardHtml(c) {
       <dt>ARRIVED</dt><dd>Day ${c.joined}</dd>
     </dl>
     ${c.founder ? '' : `${bar(c.points.all - lv.min, lv.next ? lv.next[1] - lv.min : 1)}<small class="dim">${nextTxt}</small>`}
-    ${c.home?.kind === 'camp' ? `<p class="hint warn">No bunk yet. Climb the ranking, or help build the next module: every ${M.followsPerModule} follows adds ${M.R.bunksPerModule} bunks.</p>` : ''}
+    ${c.home?.kind === 'camp' ? `<p class="hint warn">No bunk yet. Climb the ranking, or help build the next module: every ${M.followsPerModule} follows adds a floor with ${M.R.bunksPerModule} bunks.</p>` : ''}
   </div>`;
 }
 
@@ -491,7 +491,7 @@ function arrivalsHtml(limitDays = 5) {
 function tabJoin() {
   const R = M.R;
   const per = M.followsPerModule;
-  const bunks = M.modules * R.bunksPerModule;
+  const bunks = M.bunks;
   const inBunks = M.cols.filter((c) => c.home?.kind === 'dorm').length;
   const daysLeft = M.dailyDrop > 0 ? Math.floor(M.oxygen / M.dailyDrop) : '∞';
   const o2col = M.oxygen > 50 ? 'var(--o2)' : M.oxygen > 25 ? 'var(--warn)' : 'var(--red)';
@@ -500,7 +500,7 @@ function tabJoin() {
     <h2>Join the colony</h2>
     <p class="lead">We're stranded on the moon. To get home, we have to build a colony that lasts long enough to build the Beacon and signal Earth. Every follower helps. Three steps and you're in.</p>
     <div class="steps">
-      <div class="step"><span class="num">1</span><div><b>Follow ${ig}</b><p>Every follow adds one wall panel. ${per} panels finish a new module with ${R.bunksPerModule} bunks.</p></div></div>
+      <div class="step"><span class="num">1</span><div><b>Follow ${ig}</b><p>Every follow adds one wall panel. ${per} panels finish a new floor with ${R.bunksPerModule} bunks (the first floor has ${R.bunksFirstFloor}).</p></div></div>
       <div class="step"><span class="num">2</span><div><b>Comment on the latest post</b><p>Write your name and the job you'd do up here. You move in the next day.</p>
         <div class="template"><code>${esc(TEMPLATE)}</code><button data-copy="${esc(TEMPLATE)}">COPY</button></div></div></div>
       <div class="step"><span class="num">3</span><div><b>Share the post</b><p>Every ${R.sharesPerCanister} shares send an oxygen canister (+${R.canisterOxygen}%). The colony loses ${M.dailyDrop}% oxygen a day.</p></div></div>

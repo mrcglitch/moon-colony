@@ -232,6 +232,7 @@ export function dutyFor(role) {
 // where each duty is done: anchor x, which way extra people spread, and patrol range
 const STATIONS = {
   guard: { patrol: [70, 300] },
+  fighter: { patrol: [40, 290] },
   janitor: { patrol: [196, 292] },
   farm: { x: 168, step: -16 },
   chef: { x: 204, step: -18 },
@@ -245,6 +246,28 @@ function drawDuty(c, a, t) {
   const k = Math.floor(t / 260) % 2, dir = a.dir || 1;
   const sx = dir > 0 ? x + 9 : x - 2;
   switch (d) {
+    case 'fighter': {
+      // alien fighter: red armour, orange visor, rifle on the back, flamethrower in the hands
+      const t0 = y - 15, f = dir > 0 ? 1 : -1, fr = a.pause > 0 ? 0 : a.frame;
+      drawSuited(c, x, y, { suit: '#e0453a' }, fr);
+      R(c, x + 1, t0 + 1, 6, 4, '#ff8a2a'); R(c, x + 1, t0 + 3, 6, 2, '#c4561a'); P(c, x + 2, t0 + 1, '#ffe2a0'); P(c, x + 3, t0 + 1, '#ffe2a0');
+      R(c, x - 1, t0 + 6, 2, 3, '#7a1f1f'); R(c, x + 7, t0 + 6, 2, 3, '#7a1f1f'); // shoulder plates
+      R(c, x + 3, t0 + 6, 2, 4, '#7a1f1f'); // chest plate
+      const bk = f > 0 ? x - 3 : x + 9; // fuel tank and rifle on the back
+      R(c, bk, t0 + 6, 3, 7, '#ff8a2a'); R(c, bk, t0 + 6, 3, 1, '#ffd23d'); R(c, bk, t0 + 10, 3, 1, '#c4561a');
+      R(c, f > 0 ? x - 1 : x + 5, t0 + 4, 1, 9, '#2b3550'); R(c, f > 0 ? x - 2 : x + 5, t0 + 3, 3, 1, '#2b3550');
+      const gx = f > 0 ? x + 8 : x - 8; // flamethrower, pointing the way they face
+      R(c, gx, t0 + 9, 8, 2, '#4a5064'); R(c, gx, t0 + 9, 8, 1, '#8d96a8');
+      R(c, f > 0 ? gx : gx + 5, t0 + 11, 3, 2, '#b8741a');
+      const tip = f > 0 ? gx + 8 : gx - 1, firing = (t % 2600) < 1300;
+      if (firing) {
+        for (let k = 0; k < 9; k++) {
+          const fy = t0 + 9 + ((k + Math.floor(t / 70)) % 3 === 0 ? -1 : 0), fx = f > 0 ? tip + k : tip - k;
+          R(c, fx, fy, 1, 2 + (k < 5 ? 1 : 0), k < 3 ? '#ffe9a0' : k < 6 ? '#ff9a3c' : '#e0453a');
+        }
+      } else P(c, tip, t0 + 9, '#ffd23d');
+      break;
+    }
     case 'guard':
       drawSuited(c, x, y, a.lk, a.pause > 0 ? 0 : a.frame);
       R(c, sx, y - 22, 1, 20, '#b6c0d3'); R(c, sx - 1, y - 24, 3, 2, '#ffd23d');
@@ -692,14 +715,14 @@ export class World {
     P(c, x0 + 15, yT + 15, PAL.m4);
     this.drawProps(c, (name || '').toUpperCase(), i, x0, yT, yB);
     // 8 bunks per floor: four frames of two beds. Better beds for higher ranks.
-    this.drawBeds(c, i, x0 + 128, yT, yB, 15);
+    this.drawBeds(c, i, x0 + 128, yT, yB, 15, i === 0 ? 2 : 4);
   }
 
-  drawBeds(c, i, bx0, yT, yB, fw) {
-    const per = L.BUNKS;
+  drawBeds(c, i, bx0, yT, yB, fw, levels) {
+    const base = this.m.bunkBase ? this.m.bunkBase(i) : i * 8;
     for (let f = 0; f < 4; f++) {
       const bx = bx0 + f * fw;
-      const suite = i * per + f * 2 < 4; // this frame holds the top-ranked colonists
+      const suite = base + f * levels < 4; // this frame holds the top-ranked colonists
       const post = suite ? '#e0b030' : PAL.m2;
       R(c, bx, yT + 11, 1, yB - 4 - (yT + 11), post);
       R(c, bx + fw - 1, yT + 11, 1, yB - 4 - (yT + 11), post);
@@ -714,9 +737,9 @@ export class World {
         P(c, bx + 7, yT + 14, '#fff2b8');
         c.globalAlpha = 0.18; R(c, bx + 5, yT + 13, 5, 3, '#ffe9a0'); c.globalAlpha = 1;
       }
-      for (let lv = 0; lv < 2; lv++) {
-        const k = f * 2 + lv, abs = i * per + k;
-        const by = lv === 0 ? yB - 10 : yB - 22;
+      for (let lv = 0; lv < levels; lv++) {
+        const k = f * levels + lv, abs = base + k;
+        const by = levels === 2 ? (lv === 0 ? yB - 10 : yB - 22) : yB - 8 - lv * 9;
         const bw = fw - 2;
         if (abs < 4) { // suite
           R(c, bx + 1, by, bw, 2, '#e0b030');
@@ -938,7 +961,7 @@ export class World {
       if (old) { old.c = col; if (old.duty) this._duty[old.duty] = (this._duty[old.duty] || 0) + 1; this.actors.push(old); continue; }
       const lk = looksFor(col.handle, col.role);
       const a = { c: col, lk, kind: h.kind, dir: rr() < 0.5 ? -1 : 1, frame: 0, ft: 0, pause: rr() * 3000, speed: 0.008 + rr() * 0.01 };
-      const duty = (!col.founder && (h.kind === 'dorm' || h.kind === 'camp')) ? dutyFor(col.role) : null; // the Commander stays at the command desk
+      const duty = (!col.founder && (h.kind === 'dorm' || h.kind === 'camp')) ? (col.look === 'fighter' ? 'fighter' : dutyFor(col.role)) : null; // the Commander stays at the command desk
       if (duty) {
         const st = STATIONS[duty];
         const n = (this._duty[duty] = (this._duty[duty] || 0) + 1) - 1;
@@ -958,7 +981,7 @@ export class World {
       if (h.kind === 'dorm') {
         const { yB } = this.modY(h.module);
         a.minX = L.DORM_X + 28; a.maxX = L.DORM_X + L.DORM_W - 12;
-        a.x = L.DORM_X + 32 + h.slot * 19 + rr() * 6;
+        a.x = L.DORM_X + 32 + h.slot * (h.count > 8 ? 10 : 19) + rr() * 4;
         a.y = yB - 4;
       } else if (h.kind === 'camp') {
         const row = Math.floor(h.idx / 6);

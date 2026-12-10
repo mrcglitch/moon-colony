@@ -14,7 +14,8 @@
   },
   "rules": {
     "followsPerModule": 20,
-    "bunksPerModule": 8,
+    "bunksPerModule": 16,
+    "bunksFirstFloor": 8,
     "sharesPerCanister": 10,
     "canisterOxygen": 5,
     "beaconSegments": 20,
@@ -209,12 +210,13 @@
     },
     {
       "name": "Blue Nova",
-      "role": "Miner",
+      "role": "Alien fighter",
       "joined": 1,
       "points": {
         "week": 37,
         "all": 37
-      }
+      },
+      "look": "fighter"
     }
   ],
   "shops": [],
@@ -235,7 +237,7 @@
   "log": [
     {
       "day": 1,
-      "text": "20 followers: Module 2 is built, 8 more bunks open. 19 colonists moved in. 14 shares sent the first oxygen canister (+5%), back to 100%. The Beacon needs 100 followers per segment, 2,000 to finish it."
+      "text": "20 followers: Module 2 is built, 16 more bunks open. 19 colonists moved in. 14 shares sent the first oxygen canister (+5%), back to 100%. The Beacon needs 100 followers per segment, 2,000 to finish it."
     },
     {
       "day": 0,
