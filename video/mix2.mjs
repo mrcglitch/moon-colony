@@ -13,7 +13,7 @@ const P = plan(D);
 
 // when each voice line starts (the lines themselves are in SCRIPT.md, "Reel 2")
 const t20 = P.t20 ?? 15.2;
-const VO = { L1: 0.45, L2: 2.65, L3: 4.7, L4: 7.05, L5: 8.9, L6: 11.0, L7: 12.8, L8: t20 + 0.1, L9: T.fight + 0.1, L10: T.dig + 0.1, L11: T.bike + 0.1, L12: T.rocket - 0.25, L13: T.card + 0.3 };
+const VO = { L1: 0.45, L2: 2.65, L3: 4.7, L4: 7.05, L5: 8.9, L6: 11.0, L7: 12.8, L8: t20 + 0.1, L9: T.fight + 0.1, L10: T.dig + 0.1, L11: T.bike + 0.1, L12: T.rocket - 0.25, L13: T.card + 0.4 };
 
 const cues = []; // [file, time, volume]
 const add = (f, t, v = 1) => cues.push([f, t, v]);

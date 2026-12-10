@@ -140,8 +140,8 @@ const KF = [
   [23.3, () => C(230, G() + 12, 1180, 5.4), 'lin'],
   [23.85, () => C(788, G() - 8, 1170, 5.2), 'io'],
   [26.8, () => C(788, G() - 8, 1170, 5.2), 'lin'],
-  [27.7, () => C(430, G() - 70, 1260, 1.25), 'io'],
-  [29.6, () => C(430, G() - 70, 1260, 1.35), 'lin'],
+  [27.5, () => C(430, G() - 70, 1260, 1.25), 'io'],
+  [30.0, () => C(430, G() - 70, 1260, 1.35), 'lin'],
 ];
 function camTarget(t) {
   let i = 0;
@@ -402,15 +402,17 @@ function texts(t) {
 function endCard(t) {
   const T0 = T.card;
   if (t < T0 + 0.1) return;
-  title('*MOON*\nCOLONY', t, T0 + 0.2, 99, { y: 480, size: 160 });
-  title('*DAY 2* STARTS NOW', t, T0 + 0.9, 99, { y: 800, size: 70 });
+  title('*MOON*\nCOLONY', t, T0 + 0.15, 99, { y: 430, size: 150 });
+  title('*FOLLOW* TO BE\nPART OF IT', t, T0 + 0.7, 99, { y: 730, size: 82 });
+  title('GROW THE COLONY.\n*GET US HOME.*', t, T0 + 1.3, 99, { y: 960, size: 64 });
   ctx.save();
-  ctx.globalAlpha = clamp((t - (T0 + 1.5)) / 0.3);
+  ctx.globalAlpha = clamp((t - (T0 + 2.0)) / 0.3);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = SANS(700, 40);
-  ctx.fillStyle = INK; ctx.fillText('Comment your name + job to move in ↓', OW / 2 + 3, 890 + 3);
-  ctx.fillStyle = '#ffffff'; ctx.fillText('Comment your name + job to move in ↓', OW / 2, 890);
-  ctx.font = SANS(700, 36); ctx.fillStyle = '#a3abd3'; ctx.fillText('@mooncolony1', OW / 2, 960);
+  ctx.font = SANS(700, 38);
+  ctx.fillStyle = INK; ctx.fillText('Comment your name + job to move in', OW / 2 + 3, 1090 + 3);
+  ctx.fillStyle = '#ffffff'; ctx.fillText('Comment your name + job to move in', OW / 2, 1090);
+  box(OW / 2 - 250, 1140, 500, 80, { bg: YEL, border: INK });
+  ctx.font = SANS(700, 44); ctx.fillStyle = INK; ctx.fillText('FOLLOW @mooncolony1', OW / 2, 1182);
   ctx.restore();
 }
 

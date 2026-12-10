@@ -1,7 +1,7 @@
 // Day-2 reel timeline: shared by the film (browser) and the audio cues (node), so picture and sound line up.
 // Everything that depends on the colony's numbers is derived from data/colony.json.
 export const T = {
-  end: 29.6,
+  end: 30.0,
   flip1: 4.6,   // cut back to "previously"
   flip2: 8.7,   // cut forward to "today", replay
   arr0: 9.0, arrEnd: 11.8,
@@ -11,7 +11,7 @@ export const T = {
   dig: 19.3,
   bike: 21.4,
   rocket: 23.5,
-  card: 26.9,
+  card: 26.7,
 };
 
 export function plan(D) {
