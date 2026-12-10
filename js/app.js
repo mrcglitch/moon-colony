@@ -217,7 +217,7 @@ function drawLabels() {
   for (const a of world.actors) {
     const isSel = a === world.selected, isHover = a === world.hover;
     const isNew = !a.c.founder && M.day > 0 && a.c.joined === M.day;
-    if (!showAll && !isSel && !isHover && !(isNew && z >= 1.8)) continue;
+    if (!showAll && !isSel && !isHover && !(isNew && z >= 3)) continue;
     const head = a.y - 16;
     const stagger = a.kind === 'dorm' && a.c.home.slot % 2 ? 14 : 0;
     const p = toScreen(a.x + 4, head);

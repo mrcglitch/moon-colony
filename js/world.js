@@ -966,6 +966,11 @@ export class World {
         const st = STATIONS[duty];
         const n = (this._duty[duty] = (this._duty[duty] || 0) + 1) - 1;
         a.duty = duty;
+        if (h.kind === 'dorm') { // off shift they sleep and hang around in their own room
+          a.hx = L.DORM_X + 32 + h.slot * (h.count > 8 ? 10 : 19) + rr() * 4;
+          a.hy = this.modY(h.module).yB - 4;
+          a.phase = rr() * 80;
+        }
         a.y = G + 4 + (st.dy || 0);
         if (st.patrol) {
           a.minX = st.patrol[0]; a.maxX = st.patrol[1];
@@ -1123,7 +1128,13 @@ export class World {
 
     // actors
     for (const a of this.actors) {
-      if (!a.static) {
+      // people with an outdoor job work a shift (about 60%), the rest of the time they are in their bunk room
+      if (a.hx != null) {
+        const on = ((t / 1000) + a.phase) % 80 < 50;
+        if (!on && !a.off) { a.stX = a.x; a.stY = a.y; a.x = a.hx; a.y = a.hy; a.off = true; a.frame = 0; }
+        else if (on && a.off) { a.x = a.stX; a.y = a.stY; a.off = false; }
+      }
+      if (!a.static && !a.off) {
         if (a.pause > 0) a.pause -= dt;
         else {
           a.x += a.dir * a.speed * dt;
@@ -1140,7 +1151,7 @@ export class World {
         R(c, a.x + 1, a.y - 8, 3, 2, a.lk.skin);
         P(c, a.x + 3, a.y - 7, '#111');
         R(c, a.x, a.y - 6, 5, 3, a.lk.suit);
-      } else if (a.duty) {
+      } else if (a.duty && !a.off) {
         drawDuty(c, a, t);
       } else if (a.kind === 'camp') {
         drawSuited(c, a.x, a.y, a.lk, (Math.floor(t / 600 + a.x) % 2));
