@@ -173,3 +173,13 @@ select { width: 100%; margin: 8px 0; font: inherit; background: #05060f; color: 
   .join-cta { display: none; }
   .tab { font-size: 12px; padding: 8px 0; }
 }
+
+/* Supply Depot pop-up */
+.modal { position: fixed; inset: 0; background: rgba(5,6,15,0.72); display: grid; place-items: center; padding: 20px; z-index: 50; }
+.modal[hidden] { display: none; }
+.modal-card { background: #f9f0dc; color: #1a1522; max-width: 440px; width: 100%; padding: 22px 24px 20px; border: 3px solid #1a1522; box-shadow: 6px 6px 0 #000; font-family: var(--body); }
+.modal-card h2 { font-family: var(--pixel); font-size: 34px; margin: 0 0 12px; color: #1a1522; }
+.modal-card p { font-size: 16px; line-height: 1.5; margin: 0 0 12px; }
+.modal-card p.small { font-size: 13px; color: #7a6a58; }
+.modal-link { display: block; text-align: center; margin: 6px 0 10px; padding: 10px; border: 2px solid #1a1522; color: #1a1522; text-decoration: none; font-family: var(--pixel); font-size: 20px; }
+.modal-ok { display: block; width: 100%; padding: 12px; background: #f7cd62; border: 0; border-bottom: 5px solid #c89a3a; color: #1a1522; font-family: var(--pixel); font-size: 22px; cursor: pointer; }

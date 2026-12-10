@@ -390,7 +390,7 @@ function tabBunk() {
     ${state.sel ? cardHtml(state.sel) : '<p class="hint">Type your handle to fly to your bunk, or tap anyone in the colony.</p>'}
     <h3>BUSIEST MODULES</h3>
     <div class="chips">${busiest.map((b) => `<button class="chip" data-mod="${b.i + 1}">M${b.i + 1} · ${b.n}</button>`).join('')}</div>
-    <a class="btn wide" href="${igUrl(M.handle)}" target="_blank" rel="noopener">＋ PUT MY SHOP IN THE SUPPLY DEPOT</a>
+    <button class="btn wide" id="shop-open" type="button">＋ PUT MY SHOP IN THE SUPPLY DEPOT</button>
     ${moveInLine()}`;
 }
 
@@ -592,6 +592,14 @@ $('#btn-all').addEventListener('click', fitAll);
 $('#btn-beacon').addEventListener('click', () => { const s = world.spots().beacon; flyTo(s.x, s.y, Math.max(cam.z, 3)); });
 $('#btn-dorm').addEventListener('click', focusDorm);
 $('#btn-how').addEventListener('click', () => { setTab('join'); openSheet(true); });
+// the Supply Depot pop-up
+const shopModal = $('#shop-modal');
+function shopOpen(on) { if (on && M) $('#shop-ig').href = igUrl(M.handle); shopModal.hidden = !on; if (on) shopModal.querySelector('.modal-ok').focus(); }
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#shop-open')) shopOpen(true);
+  else if (e.target.closest('[data-shop-close]') || e.target === shopModal) shopOpen(false);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') shopOpen(false); });
 $('#join-cta').addEventListener('click', () => { setTab('join'); openSheet(true); });
 
 // ---- HUD -------------------------------------------------------------------
