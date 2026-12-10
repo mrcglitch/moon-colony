@@ -219,7 +219,7 @@ const DUTIES = [
   ['guard', /armor|guard|security|soldier|police|defen|protect|warrior|fighter/],
   ['farm', /botan|farm|garden|plant|grow/],
   ['chef', /chef|cook|baker|kitchen|empanada/],
-  ['comms', /comm|radio|antenna|signal|\bit\b|network|operator/],
+  ['comms', /communic|radio|antenna|signal|\bit\b|network|operator/],
   ['miner', /mine|miner|dig/],
   ['janitor', /janitor|clean|sweep|custodian/],
   ['build', /repair|fix|mechanic|technician|builder|build|engineer|construct|plumb|weld|solar|electric/],
@@ -938,7 +938,7 @@ export class World {
       if (old) { old.c = col; if (old.duty) this._duty[old.duty] = (this._duty[old.duty] || 0) + 1; this.actors.push(old); continue; }
       const lk = looksFor(col.handle, col.role);
       const a = { c: col, lk, kind: h.kind, dir: rr() < 0.5 ? -1 : 1, frame: 0, ft: 0, pause: rr() * 3000, speed: 0.008 + rr() * 0.01 };
-      const duty = (h.kind === 'dorm' || h.kind === 'camp') ? dutyFor(col.role) : null;
+      const duty = (!col.founder && (h.kind === 'dorm' || h.kind === 'camp')) ? dutyFor(col.role) : null; // the Commander stays at the command desk
       if (duty) {
         const st = STATIONS[duty];
         const n = (this._duty[duty] = (this._duty[duty] || 0) + 1) - 1;
