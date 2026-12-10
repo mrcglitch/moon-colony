@@ -2,12 +2,16 @@
 // Everything that depends on the colony's numbers is derived from data/colony.json.
 export const T = {
   end: 29.6,
-  flip1: 5.6,   // cut back to "previously"
-  flip2: 11.8,  // cut forward to "today", replay
-  arr0: 12.2, arrEnd: 16.0,
-  ramp0: 17.2, ramp1: 21.8, // followers climb, the new floor is built
-  fight: 23.4,
-  card: 27.0,
+  flip1: 4.6,   // cut back to "previously"
+  flip2: 8.7,   // cut forward to "today", replay
+  arr0: 9.0, arrEnd: 11.8,
+  bus0: 11.9, bus1: 12.8,
+  ramp0: 12.8, ramp1: 15.8, // followers climb, the new floor is built
+  fight: 17.0,  // meet the colony: alien hunter, miner, explorers, rocket guy
+  dig: 19.3,
+  bike: 21.4,
+  rocket: 23.5,
+  card: 26.9,
 };
 
 export function plan(D) {

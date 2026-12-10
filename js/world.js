@@ -1301,6 +1301,7 @@ export class World {
 
   // ---- Quandale: builds a rocket, it blows up, he is black, and he starts over (a loop of 14 seconds) ----
   rocketStep(a, t) {
+    t += a.rkShift || 0;
     const per = 14000, n = Math.floor(t / per), ph = (t % per) / 1000;
     a.rk = { n: n + 1, ph };
     a.say = '';

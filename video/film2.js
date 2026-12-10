@@ -93,26 +93,54 @@ function forceFight(t) {
   a.x = fightQ.x - 22; a.y = Math.min(world.H - 4, fightQ.y + 3); a.dir = 1; a.frame = 0;
   fought = true;
 }
+// the miner: already digging when the beat starts, so the gem pops out mid-beat
+let digQ = null, dug = false;
+function forceDig(t) {
+  if (dug || t < T.dig) return;
+  const a = world.actors.find((x) => x.miner);
+  digQ = (world.digSpots || [])[1] || null;
+  if (!a || !digQ) { dug = true; return; }
+  a.dig = { state: 'dig', t0: 20000 + (t - 1.2) * 1000, gems: 0, q: digQ, side: -1, gem: 2 };
+  a.x = digQ.x - 11; a.y = digQ.y + 1; a.dir = 1; a.frame = 0;
+  dug = true;
+}
+// the explorers: both bikes cross the screen
+let biked = false;
+function forceBikes(t) {
+  if (biked || t < T.bike) return;
+  world.actors.filter((x) => x.biker).forEach((a, i) => {
+    a.bikeS = { state: 'ride', t0: 20000 + t * 1000, tx: 300 + i * 20, ty: world.G + 9 + i * 10 };
+    a.x = 120 - i * 40; a.y = world.G + 9 + i * 10; a.dir = 1; a.frame = 0;
+  });
+  biked = true;
+}
 
 // ---- camera --------------------------------------------------------------------
 const C = (x, wy, sy, z) => ({ x, y: wy - (sy - OH / 2) / z, z });
 const G = () => world.G;
+const minerCam = () => (digQ ? C(digQ.x - 4, digQ.y - 6, 1150, 6.6) : C(250, G() + 10, 1330, 5));
 const KF = [
   [0.0, () => C(410, G() - 40, 1180, 3.3)],
-  [5.3, () => C(410, G() - 40, 1180, 3.9), 'lin'],
-  [5.9, () => C(410, G() - 26, 1250, 5.2), 'io'],
-  [11.6, () => C(410, G() - 26, 1250, 5.5), 'lin'],
-  [12.1, () => C(410, G() - 26, 1260, 4.6), 'io'],
-  [14.3, () => C(410, G() - 26, 1260, 4.8), 'lin'],
-  [15.0, () => C(268, G() - 20, 1340, 5.4), 'io'],
-  [16.9, () => C(268, G() - 20, 1340, 5.6), 'lin'],
-  [17.7, () => C(410, G() - 62, 1230, 4.4), 'io'],
-  [21.7, () => C(410, G() - 64, 1230, 4.6), 'lin'],
-  [22.8, () => C(410, G() - 66, 1180, 3.0), 'io'],
-  [23.3, () => C(410, G() - 66, 1180, 3.0), 'lin'],
-  [23.8, () => (fightQ ? C(fightQ.x - 6, fightQ.y - 6, 1330, 6.4) : C(300, G() + 20, 1330, 5)), 'io'],
-  [26.7, () => (fightQ ? C(fightQ.x - 6, fightQ.y - 6, 1330, 6.6) : C(300, G() + 20, 1330, 5)), 'lin'],
-  [27.4, () => C(430, G() - 70, 1260, 1.25), 'io'],
+  [4.4, () => C(410, G() - 40, 1180, 3.9), 'lin'],
+  [4.8, () => C(410, G() - 26, 1250, 5.2), 'io'],
+  [8.5, () => C(410, G() - 26, 1250, 5.5), 'lin'],
+  [8.95, () => C(410, G() - 26, 1260, 4.6), 'io'],
+  [10.8, () => C(410, G() - 26, 1260, 4.8), 'lin'],
+  [11.5, () => C(268, G() - 20, 1340, 5.4), 'io'],
+  [12.6, () => C(268, G() - 20, 1340, 5.6), 'lin'],
+  [13.2, () => C(410, G() - 62, 1230, 4.4), 'io'],
+  [15.8, () => C(410, G() - 64, 1230, 4.6), 'lin'],
+  [16.5, () => C(410, G() - 66, 1180, 3.0), 'io'],
+  [16.9, () => C(410, G() - 66, 1180, 3.0), 'lin'],
+  [17.35, () => (fightQ ? C(fightQ.x - 6, fightQ.y - 6, 1180, 6.0) : C(300, G() + 20, 1330, 5)), 'io'],
+  [19.1, () => (fightQ ? C(fightQ.x - 6, fightQ.y - 6, 1180, 6.2) : C(300, G() + 20, 1330, 5)), 'lin'],
+  [19.55, minerCam, 'io'],
+  [21.3, minerCam, 'lin'],
+  [21.7, () => C(230, G() + 12, 1180, 5.4), 'io'],
+  [23.3, () => C(230, G() + 12, 1180, 5.4), 'lin'],
+  [23.85, () => C(788, G() - 8, 1170, 5.2), 'io'],
+  [26.8, () => C(788, G() - 8, 1170, 5.2), 'lin'],
+  [27.7, () => C(430, G() - 70, 1260, 1.25), 'io'],
   [29.6, () => C(430, G() - 70, 1260, 1.35), 'lin'],
 ];
 function camTarget(t) {
@@ -320,49 +348,55 @@ function worldTags(t, s) {
     tagAt(`${nm} · ${c.role}`.slice(0, 26), p.x, p.y - 26 - (i % 3) * 44, { size: 24, bg: GREEN, color: INK, a: 1 - prog(t, t0 + 0.6, t0 + 0.9) });
   }
   // the bus count
-  if (t >= 14.9 && t < 17.1) {
+  if (t >= T.bus0 && t < T.bus1 + 0.2) {
     const camp = M.residents.filter((c) => c.home?.kind === 'camp').length;
     const p = toScreen(L.CAMP_X + 26, world.G - 28);
-    tagAt(`${camp} WAITING FOR A BUNK`, p.x, p.y - 70, { size: 34, color: '#ffcf3d', border: '#ffcf3d', a: clamp((t - 14.9) / 0.25) * (1 - prog(t, 16.9, 17.1)) });
+    tagAt(`${camp} WAITING FOR A BUNK`, p.x, p.y - 70, { size: 34, color: '#ffcf3d', border: '#ffcf3d', a: clamp((t - T.bus0) / 0.25) * (1 - prog(t, T.bus1, T.bus1 + 0.2)) });
   }
   // the follower count while the floor goes up
   if (t >= T.ramp0 && t < T.ramp1 + 1.2) {
     const p = toScreen(L.DORM_X + L.DORM_W / 2, world.dormTop - 4 - L.MOD_H);
-    tagAt(`PANELS ${s.followers} / ${P.perModule}`, p.x, p.y - 56, { size: 40, color: YEL, border: YEL, a: clamp((t - T.ramp0) / 0.25) * (1 - prog(t, T.ramp1 + 1.0, T.ramp1 + 1.2)) });
+    tagAt(`PANELS ${Math.min(s.followers, P.perModule)} / ${P.perModule}`, p.x, p.y - 56, { size: 40, color: YEL, border: YEL, a: clamp((t - T.ramp0) / 0.25) * (1 - prog(t, T.ramp1 + 1.0, T.ramp1 + 1.2)) });
   }
 }
 
 function texts(t) {
+  const col = (re) => DATA.colonists.find((x) => re.test(x.role) || re.test(x.look || ''));
   // 1 · the result first
-  kicker('OVERNIGHT', t, 0.3, 5.4, 420, GREEN);
-  title(`+${P.N}`, t, 0.35, 2.9, { y: 540, size: 230 });
-  title('MOVED IN', t, 0.9, 2.9, { y: 700, size: 90 });
-  title('+1', t, 3.05, 5.4, { y: 540, size: 230 });
-  title('NEW FLOOR', t, 3.4, 5.4, { y: 700, size: 90 });
-  caption(`*${P.N}* OF YOU MOVED IN OVERNIGHT.`, t, 0.6, 2.9);
-  caption('AND THE COLONY GREW *A FLOOR*.', t, 3.1, 5.4);
+  kicker('OVERNIGHT', t, 0.3, 4.5, 420, GREEN);
+  title(`+${P.N}`, t, 0.35, 2.45, { y: 540, size: 230 });
+  title('MOVED IN', t, 0.8, 2.45, { y: 700, size: 90 });
+  title('+1', t, 2.65, 4.5, { y: 540, size: 230 });
+  title('NEW FLOOR', t, 2.95, 4.5, { y: 700, size: 90 });
+  caption(`*${P.N}* OF YOU MOVED IN OVERNIGHT.`, t, 0.5, 2.5);
+  caption('AND THE COLONY GREW *A FLOOR*.', t, 2.7, 4.5);
   // 2 · previously
-  sign(t, 5.9, 8.6, 'PREVIOUSLY', 'DAY 0');
-  caption('YESTERDAY.', t, 5.95, 7.5);
-  caption('IT WAS JUST *ME*.', t, 7.6, 9.6);
-  sign(t, 9.0, 11.6, 'DAY 0 · I ASKED', 'COMMENT A JOB', { h: 190, size: 62, w: 640 });
-  caption('ONE FLOOR. EMPTY *BUNKS*.', t, 9.7, 11.6);
+  sign(t, 4.85, 6.8, 'PREVIOUSLY', 'DAY 0');
+  caption('YESTERDAY. IT WAS JUST *ME*.', t, 4.9, 7.0);
+  sign(t, 7.05, 8.6, 'DAY 0 · I ASKED', 'COMMENT A JOB', { h: 190, size: 62, w: 640 });
+  caption('I ASKED FOR *JOBS*.', t, 7.1, 8.6);
   // 3 · today, the replay
-  sign(t, 11.95, 14.2, 'TODAY', 'DAY 1', {});
-  caption('YOU COMMENTED A JOB.', t, 12.1, 14.0);
-  caption('YOU *MOVED IN*.', t, 14.1, 15.9);
-  kicker('NOT ENOUGH BUNKS', t, 15.2, 17.0, 420, '#ffcf3d');
-  caption('THE REST *WAIT*.', t, 16.0, 17.1);
+  sign(t, 8.85, 10.0, 'TODAY', 'DAY 1', {});
+  caption('YOU COMMENTED. YOU *MOVED IN*.', t, 8.95, 10.9);
+  kicker('NOT ENOUGH BUNKS', t, 11.1, 12.7, 420, '#ffcf3d');
+  caption('THE REST *WAIT*.', t, 11.1, 12.7);
   // 4 · the new floor
-  kicker('EVERY FOLLOW = 1 PANEL', t, 17.4, 21.6, 420, YEL);
-  caption(`*${P.F}* FOLLOWS. EACH ONE A PANEL.`, t, 17.5, 21.7);
+  kicker('EVERY FOLLOW = 1 PANEL', t, 12.9, 15.0, 420, YEL);
+  caption(`*${P.F}* FOLLOWS. EACH ONE A PANEL.`, t, 12.9, 15.0);
   if (P.t20) {
-    title('NEW *FLOOR*', t, P.t20, 23.1, { y: 540, size: 150 });
-    caption('*16* NEW BUNKS. EVERYONE IN.', t, P.t20 + 0.3, 23.2);
+    title('NEW *FLOOR*', t, P.t20, 16.6, { y: 540, size: 150 });
+    caption('*16* NEW BUNKS. EVERYONE IN.', t, P.t20 + 0.25, 16.8);
   }
-  // 5 · the fighter
-  { const fc = DATA.colonists.find((x) => x.look === 'fighter'); sign(t, 23.6, 27.0, (fc ? fc.role : 'Alien hunter').toUpperCase(), (fc ? fc.name : 'Mari').toUpperCase(), { w: 640, size: 70 }); }
-  caption('THEY WANTED TO *FIGHT* ALIENS. SO THEY DO.', t, 24.0, 26.9);
+  // 5 · meet the colony
+  const fc = col(/fighter|alien/i), mc = col(/miner/i), rc = col(/rocket/i), ex = DATA.colonists.filter((x) => /quad|moonbike|explor/i.test(x.role));
+  sign(t, T.fight + 0.1, T.dig - 0.15, (fc ? fc.role : 'Alien hunter').toUpperCase(), (fc ? fc.name : 'Mari').toUpperCase(), { w: 640, size: 70, y: 330, h: 170 });
+  caption('SHE HUNTS *ALIENS*.', t, T.fight + 0.3, T.dig - 0.15);
+  sign(t, T.dig + 0.1, T.bike - 0.15, (mc ? 'Miner' : 'Miner').toUpperCase(), (mc ? mc.name : 'Blue Nova').toUpperCase(), { w: 640, size: 70, y: 330, h: 170 });
+  caption('HE DIGS UP *GEMS*.', t, T.dig + 0.3, T.bike - 0.15);
+  sign(t, T.bike + 0.1, T.rocket - 0.15, 'EXPLORERS', ex.map((x) => x.name.toUpperCase()).join(' + ') || 'RIZZ', { w: 700, size: 60, y: 330, h: 170 });
+  caption('THEY RIDE OUT TO *EXPLORE*.', t, T.bike + 0.3, T.rocket - 0.15);
+  sign(t, T.rocket + 0.1, T.card - 0.1, (rc ? rc.role : 'Rocket scientist').toUpperCase(), (rc ? rc.name : 'Quandale').toUpperCase(), { w: 900, size: 52, y: 330, h: 170 });
+  caption(t < T.rocket + 1.6 ? 'HE BUILDS *ROCKETS*.' : 'BADLY.', t, T.rocket + 0.3, T.card - 0.1);
 }
 
 function endCard(t) {
@@ -419,8 +453,9 @@ function step(i) {
   const t = i / FPS;
   const s = sync(t);
   if (Math.abs(t - T.flip1) < 1 / FPS / 2 + 1e-6 || Math.abs(t - T.flip2) < 1 / FPS / 2 + 1e-6) flashes.push({ t, a: 0.9, dur: 0.3, col: '#ffffff' });
+  { const rk = world.actors.find((x) => x.rocket); if (rk) rk.rkShift = 7800 - ((20000 + T.rocket * 1000) % 14000); } // rocket is at the countdown when its beat starts
   world.frame(20000 + t * 1000, 1000 / FPS);
-  forceFight(t);
+  forceFight(t); forceDig(t); forceBikes(t);
   drawWorldExtras(t);
   const cv = updateCam(t);
   ctx.setTransform(1, 0, 0, 1, 0, 0);

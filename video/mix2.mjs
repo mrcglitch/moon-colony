@@ -12,19 +12,25 @@ const D = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'data', 'colony.json'
 const P = plan(D);
 
 // when each voice line starts (the lines themselves are in SCRIPT.md, "Reel 2")
-const t20 = P.t20 ?? 21.8;
-const VO = { L1: 0.5, L2: 3.0, L3: 5.9, L4: 9.6, L5: 12.0, L6: 15.1, L7: 17.6, L8: t20 + 0.1, L9: 24.2, L10: 27.1 };
+const t20 = P.t20 ?? 15.2;
+const VO = { L1: 0.45, L2: 2.65, L3: 4.7, L4: 7.05, L5: 8.9, L6: 11.0, L7: 12.8, L8: t20 + 0.1, L9: T.fight + 0.1, L10: T.dig + 0.1, L11: T.bike + 0.1, L12: T.rocket - 0.25, L13: T.card + 0.3 };
 
 const cues = []; // [file, time, volume]
 const add = (f, t, v = 1) => cues.push([f, t, v]);
-add('whoosh', T.flip1 - 0.12, 0.9); add('whoosh', T.flip2 - 0.12, 0.9); add('whoosh', T.fight - 0.35, 0.7); add('whoosh', T.card - 0.1, 0.8);
-add('ding', 0.38, 0.8); add('ding', 3.08, 0.8);
-add('pop', 5.95, 0.7); add('pop', 9.05, 0.7); add('pop', 11.98, 0.7);
-P.arrivals.forEach((t) => add('pop', t, 0.55));
-P.followTimes.forEach((t, i) => { if (i % 2 === 0) add('ding', t, 0.35); });
+add('whoosh', T.flip1 - 0.12, 0.9); add('whoosh', T.flip2 - 0.12, 0.9);
+for (const k of ['fight', 'dig', 'bike', 'rocket']) add('whoosh', T[k] - 0.3, 0.7);
+add('whoosh', T.card - 0.1, 0.8);
+add('ding', 0.38, 0.8); add('ding', 2.68, 0.8);
+add('pop', 4.9, 0.7); add('pop', 7.1, 0.7); add('pop', 8.9, 0.7);
+P.arrivals.forEach((t) => add('pop', t, 0.5));
+P.followTimes.forEach((t, i) => { if (i % 3 === 0) add('ding', t, 0.35); });
 add('thunk', t20, 1); add('ding', t20 + 0.05, 0.8);
-add('flame', T.fight + 0.85, 0.9);
-add('pop', 15.05, 0.6);
+add('flame', T.fight + 0.85, 0.9);                       // the alien hunter fires
+add('thunk', T.dig + 0.25, 0.6); add('thunk', T.dig + 0.65, 0.6); add('sparkle', T.dig + 1.25, 0.9); // dig, dig, gem
+add('whoosh', T.bike + 0.35, 0.5);                       // the bikes zoom past
+add('flame', T.rocket + 0.2, 0.7);                       // lift-off
+add('boom', T.rocket + 1.5, 1);                         // the rocket explodes
+add('pop', T.rocket + 2.7, 0.5);
 add('sparkle', T.card + 0.15, 0.9);
 
 const inputs = [];
@@ -41,7 +47,7 @@ filters.push(`[${mi}:a]aresample=48000,volume=0.5,afade=t=in:d=0.5,afade=t=out:s
 // voice
 const voLabels = [];
 for (const [k, t] of Object.entries(VO)) {
-  const f = path.join(A, 'vo', `${k}.mp3`);
+  const f = path.join(A, 'vo3', `${k}.mp3`);
   if (!fs.existsSync(f)) continue;
   const i = input(f);
   const ms = Math.round(t * 1000);
