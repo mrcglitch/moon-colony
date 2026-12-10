@@ -313,7 +313,7 @@ function search(q) {
   const n = Number(q.replace(/^m/i, ''));
   if (Number.isInteger(n) && n > 0) {
     if (n <= M.modules) { const s = world.spots().module(n - 1); flyTo(s.x, s.y, Math.max(cam.z, 3.4)); state.sel = null; world.selected = null; }
-    else state.msg = `Module ${n} isn't built yet. ${M.followsPerModule - M.nextProgress} more follows build the next one.`;
+    else state.msg = `Module ${n} isn't built yet. ${M.followsPerModule - M.nextProgress} more follow${M.followsPerModule - M.nextProgress === 1 ? '' : 's'} build the next one.`;
     renderTab();
     return;
   }
@@ -512,7 +512,7 @@ function tabJoin() {
       <div class="build-row">
         <div class="flow"><span>1 follow</span><i>→</i><span>1 panel</span><i>→</i><span>${per} panels = 1 module</span></div>
         ${bar(M.nextProgress, per)}
-        <small>Module ${M.modules + 1}: ${M.nextProgress} of ${per} panels up. ${per - M.nextProgress} more follows to finish it.</small>
+        <small>Module ${M.modules + 1}: ${M.nextProgress} of ${per} panels up. ${per - M.nextProgress} more follow${per - M.nextProgress === 1 ? '' : 's'} to finish it.</small>
       </div>
       <div class="build-row">
         <div class="flow"><span>1 comment</span><i>→</i><span>1 colonist</span><i>→</i><span>1 bunk</span></div>

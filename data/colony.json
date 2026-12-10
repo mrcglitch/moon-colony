@@ -5,11 +5,11 @@
   "day": 1,
   "updated": "2026-12-10",
   "stats": {
-    "followers": 18,
-    "shares": 6
+    "followers": 19,
+    "shares": 14
   },
   "oxygen": {
-    "level": 95,
+    "level": 100,
     "dailyDrop": 5
   },
   "rules": {
@@ -42,8 +42,8 @@
       "role": "Astrogeologist",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
+        "week": 134,
+        "all": 134
       }
     },
     {
@@ -51,8 +51,8 @@
       "role": "Base repair",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
+        "week": 29,
+        "all": 29
       }
     },
     {
@@ -60,35 +60,38 @@
       "role": "Comfort officer",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
-      }
+        "week": 23,
+        "all": 23
+      },
+      "handle": "wylie.v05"
     },
     {
       "name": "Jacob",
       "role": "Communications support",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
-      }
+        "week": 26,
+        "all": 26
+      },
+      "handle": "official_soypapito"
     },
     {
       "name": "Mari",
       "role": "Armorer",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
-      }
+        "week": 23,
+        "all": 23
+      },
+      "handle": "notsozamari"
     },
     {
       "name": "Oli",
       "role": "Repair technician",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
+        "week": 29,
+        "all": 29
       }
     },
     {
@@ -96,8 +99,8 @@
       "role": "Therapist",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
+        "week": 26,
+        "all": 26
       }
     },
     {
@@ -105,44 +108,48 @@
       "role": "Captain",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
-      }
+        "week": 26,
+        "all": 26
+      },
+      "handle": "lexton.sos"
     },
     {
       "name": "Josh",
       "role": "Chef",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
-      }
+        "week": 50,
+        "all": 50
+      },
+      "handle": "josh292710"
     },
     {
       "name": "Jhet",
       "role": "Janitor",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
-      }
+        "week": 26,
+        "all": 26
+      },
+      "handle": "_jmto_"
     },
     {
       "name": "Dan",
       "role": "Solar panel maker",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
-      }
+        "week": 26,
+        "all": 26
+      },
+      "handle": "that_oneguy2099"
     },
     {
       "name": "Logan",
       "role": "Scientist",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
+        "week": 26,
+        "all": 26
       }
     },
     {
@@ -150,8 +157,8 @@
       "role": "Black market seller",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
+        "week": 26,
+        "all": 26
       }
     },
     {
@@ -159,8 +166,8 @@
       "role": "AI artist",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
+        "week": 28,
+        "all": 28
       }
     },
     {
@@ -168,8 +175,8 @@
       "role": "Engineer",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
+        "week": 26,
+        "all": 26
       }
     },
     {
@@ -177,17 +184,18 @@
       "role": "Elon Musk?",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
-      }
+        "week": 23,
+        "all": 23
+      },
+      "handle": "brycen.279236"
     },
     {
       "name": "Brodrick",
       "role": "Empanadas shop owner",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
+        "week": 26,
+        "all": 26
       }
     },
     {
@@ -195,8 +203,8 @@
       "role": "Builder",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
+        "week": 26,
+        "all": 26
       }
     },
     {
@@ -204,8 +212,8 @@
       "role": "Miner",
       "joined": 1,
       "points": {
-        "week": 20,
-        "all": 20
+        "week": 37,
+        "all": 37
       }
     }
   ],
@@ -219,15 +227,15 @@
     },
     {
       "day": 1,
-      "followers": 18,
-      "oxygen": 95,
+      "followers": 19,
+      "oxygen": 100,
       "colonists": 20
     }
   ],
   "log": [
     {
       "day": 1,
-      "text": "19 colonists moved in and the colony reached 18 followers. Only 6 bunks, so 14 are sleeping in Crater Camp. 2 more follows build the next module. The Beacon needs 100 followers per segment: 2,000 to finish it."
+      "text": "19 colonists moved in. 19 followers: one more follow builds the next module. 14 shares sent the first oxygen canister (+5%), back to 100%. Only 6 bunks, so 14 are in Crater Camp. Emmanuel leads the ranking with 134 points."
     },
     {
       "day": 0,
