@@ -29,7 +29,7 @@ Everything the site shows comes from `data/colony.json`. The daily job (Instagra
 The site works out the rest itself:
 
 - Modules = 1 + followers ÷ `followsPerModule`
-- Bunks fill in join order; anyone without a bunk waits in Crater Camp
+- Bunks go to the highest-ranked colonists (all-time points, ties by who joined first); anyone without a bunk waits in Crater Camp
 - Pods open at `podsUnlockAt` colonists and go to this week's top `pods`
 - Apartments open on `apartmentsUnlockDay` and go to the all-time top `apartments`
 - Beacon segments = followers ÷ `beaconFollowersPerSegment` (100), so the full tower takes `beaconSegments` × 100 followers

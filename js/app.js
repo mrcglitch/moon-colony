@@ -368,7 +368,7 @@ function cardHtml(c) {
       <dt>ARRIVED</dt><dd>Day ${c.joined}</dd>
     </dl>
     ${c.founder ? '' : `${bar(c.points.all - lv.min, lv.next ? lv.next[1] - lv.min : 1)}<small class="dim">${nextTxt}</small>`}
-    ${c.home?.kind === 'camp' ? `<p class="hint warn">No bunk yet. Every ${M.followsPerModule} follows builds a module with ${M.R.bunksPerModule} new bunks.</p>` : ''}
+    ${c.home?.kind === 'camp' ? `<p class="hint warn">No bunk yet. Climb the ranking, or help build the next module: every ${M.followsPerModule} follows adds ${M.R.bunksPerModule} bunks.</p>` : ''}
   </div>`;
 }
 
@@ -539,8 +539,8 @@ function tabJoin() {
 
     <h3>Where you can live</h3>
     <ul class="rules">
-      <li><b>Dorm.</b> Everyone starts with a bunk.</li>
-      <li><b>Crater Camp.</b> If every bunk is taken, you wait outside until the next module is built.</li>
+      <li><b>Dorm.</b> Bunks go to the highest-ranked colonists, so earn points to keep yours.</li>
+      <li><b>Crater Camp.</b> Out of bunks? You wait outside until you climb the ranking or the next module is built.</li>
       <li><b>Pods.</b> Open at ${R.podsUnlockAt} colonists. This week's top ${R.pods} get a private pod.</li>
       <li><b>Apartments.</b> Open on day ${R.apartmentsUnlockDay}. The all-time top ${R.apartments} live here.</li>
     </ul>

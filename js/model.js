@@ -54,7 +54,8 @@ export function buildModel(d) {
   if (podsOpen) byWeek.filter((c) => !taken.has(c) && c.points.week > 0).slice(0, R.pods).forEach((c, i) => { c.home = { kind: 'pod', idx: i }; taken.add(c); });
 
   const cap = modules * R.bunksPerModule;
-  const dormers = [founder, ...[...residents].sort(tie).filter((c) => !taken.has(c))].filter(Boolean);
+  // bunks go to the highest-ranked colonists (all-time points, then who joined first)
+  const dormers = [founder, ...byAll.filter((c) => !taken.has(c))].filter(Boolean);
   let slot = 0, camp = 0;
   for (const c of dormers) {
     if (slot < cap) { c.home = { kind: 'dorm', module: Math.floor(slot / R.bunksPerModule), slot: slot % R.bunksPerModule }; slot++; }
