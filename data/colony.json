@@ -78,13 +78,14 @@
     },
     {
       "name": "Mari",
-      "role": "Armorer",
+      "role": "Alien hunter",
       "joined": 1,
       "points": {
         "week": 23,
         "all": 23
       },
-      "handle": "notsozamari"
+      "handle": "notsozamari",
+      "look": "fighter"
     },
     {
       "name": "Oli",
@@ -210,13 +211,12 @@
     },
     {
       "name": "Blue Nova",
-      "role": "Alien fighter",
+      "role": "Miner",
       "joined": 1,
       "points": {
         "week": 37,
         "all": 37
-      },
-      "look": "fighter"
+      }
     }
   ],
   "shops": [],

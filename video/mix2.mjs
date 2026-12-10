@@ -1,0 +1,85 @@
+// Audio for reel #2: voice lines at fixed starts, sound effects on every beat (same timeline as the picture), music ducked under the voice.
+//   node mix2.mjs        -> audio/day2/final.m4a   (voice lines are optional: audio/day2/vo/L1.mp3 ...)
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { T, plan } from './timeline2.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const A = path.join(HERE, 'audio', 'day2');
+const D = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'data', 'colony.json'), 'utf8'));
+const P = plan(D);
+
+// when each voice line starts (the lines themselves are in SCRIPT.md, "Reel 2")
+const t20 = P.t20 ?? 21.8;
+const VO = { L1: 0.5, L2: 3.0, L3: 5.9, L4: 9.6, L5: 12.0, L6: 15.6, L7: 17.6, L8: t20 + 0.1, L9: 24.2, L10: 27.1 };
+
+const cues = []; // [file, time, volume]
+const add = (f, t, v = 1) => cues.push([f, t, v]);
+add('whoosh', T.flip1 - 0.12, 0.9); add('whoosh', T.flip2 - 0.12, 0.9); add('whoosh', T.fight - 0.35, 0.7); add('whoosh', T.card - 0.1, 0.8);
+add('ding', 0.38, 0.8); add('ding', 3.08, 0.8);
+add('pop', 5.95, 0.7); add('pop', 9.05, 0.7); add('pop', 11.98, 0.7);
+P.arrivals.forEach((t) => add('pop', t, 0.55));
+P.followTimes.forEach((t, i) => { if (i % 2 === 0) add('ding', t, 0.35); });
+add('thunk', t20, 1); add('ding', t20 + 0.05, 0.8);
+add('flame', T.fight + 0.85, 0.9);
+add('pop', 15.05, 0.6);
+add('sparkle', T.card + 0.15, 0.9);
+
+const inputs = [];
+const filters = [];
+const labels = [];
+let n = 0;
+const input = (f) => { inputs.push('-i', f); return n++; };
+const LEN = T.end;
+
+// music
+const mi = input(path.join(A, 'music.mp3'));
+filters.push(`[${mi}:a]aresample=48000,volume=0.5,afade=t=in:d=0.5,afade=t=out:st=${LEN - 2.2}:d=2.2,atrim=0:${LEN},apad=whole_dur=${LEN}[mus]`);
+
+// voice
+const voLabels = [];
+for (const [k, t] of Object.entries(VO)) {
+  const f = path.join(A, 'vo', `${k}.mp3`);
+  if (!fs.existsSync(f)) continue;
+  const i = input(f);
+  const ms = Math.round(t * 1000);
+  filters.push(`[${i}:a]aresample=48000,highpass=f=70,acompressor=threshold=-20dB:ratio=3:attack=5:release=120,adelay=${ms}|${ms},apad=whole_dur=${LEN},atrim=0:${LEN}[v${i}]`);
+  voLabels.push(`[v${i}]`);
+}
+
+// sound effects
+const sfxIdx = {};
+const sfxLabels = [];
+cues.forEach(([f, t, v], j) => {
+  if (!(f in sfxIdx)) sfxIdx[f] = input(path.join(A, 'sfx', `${f}.mp3`));
+  const i = sfxIdx[f];
+  const ms = Math.round(t * 1000);
+  filters.push(`[${i}:a]asplit=1[s${j}x];[s${j}x]aresample=48000,volume=${(0.55 * v).toFixed(2)},adelay=${ms}|${ms},apad=whole_dur=${LEN},atrim=0:${LEN}[s${j}]`);
+  sfxLabels.push(`[s${j}]`);
+});
+// ffmpeg can't reuse one input label twice, so split each sfx input per use
+const used = {};
+let g = filters.join(';');
+for (const f of Object.keys(sfxIdx)) {
+  const count = cues.filter((c) => c[0] === f).length;
+  const outs = Array.from({ length: count }, (_, k) => `[${f}_${k}]`).join('');
+  g = `[${sfxIdx[f]}:a]asplit=${count}${outs};` + g;
+}
+let k2 = {};
+g = g.replace(/\[(\d+):a\]asplit=1\[s(\d+)x\];\[s\2x\]/g, (m, idx, j) => {
+  const f = cues[Number(j)][0];
+  k2[f] = (k2[f] ?? -1) + 1;
+  return `[${f}_${k2[f]}]`;
+});
+// remove the placeholder splitting we replaced: sfx inputs are now only referenced via the asplit labels
+const vo = voLabels.length ? voLabels.join('') + `amix=inputs=${voLabels.length}:normalize=0:duration=longest,apad=whole_dur=${LEN},atrim=0:${LEN}[vo]` : `anullsrc=r=48000:cl=stereo,atrim=0:${LEN}[vo]`;
+g += ';' + vo;
+g += `;${sfxLabels.join('')}amix=inputs=${sfxLabels.length}:normalize=0:duration=longest,atrim=0:${LEN}[sfx]`;
+g += `;[vo]asplit=2[vo1][key];[mus][key]sidechaincompress=threshold=0.025:ratio=7:attack=15:release=450[duck]`;
+g += `;[vo1][duck][sfx]amix=inputs=3:normalize=0:duration=longest,loudnorm=I=-14:TP=-1.5:LRA=11[out]`;
+
+fs.writeFileSync(path.join(A, 'graph.txt'), g);
+const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...inputs, '-filter_complex_script', path.join(A, 'graph.txt'), '-map', '[out]', '-t', String(LEN), '-ar', '48000', '-c:a', 'aac', '-b:a', '256k', path.join(A, 'final.m4a')], { stdio: 'inherit' });
+console.log(r.status === 0 ? 'wrote audio/day2/final.m4a' : 'ffmpeg failed');

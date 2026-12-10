@@ -51,3 +51,17 @@ Find your bunk → link in bio
 ## Day 1 reel
 
 Built from the real data: `FILM=film1 AUDIO=video/audio/day1/final.m4a OUT=video/out/day1-reel.mp4 node video/record.mjs`, cover `THUMB=thumb1 OUT=cover_day1.png node video/thumb.mjs`, audio `video/mix1.sh`. Scene times in `video/film1.js` follow the VO word timings.
+
+## Reel 2 (template: result first, "previously", replay, sound effects; 30 s max)
+Picture: `film2.js` + `timeline2.mjs` (numbers come from data/colony.json). Sound: `mix2.mjs`. VO = ImagineArt "Brian", speed 0.95, stability 0.55, one clip per line saved as `audio/day2/vo/L1.mp3 ... L10.mp3`; start times are fixed in mix2.mjs (L8 follows the follow that finishes the floor). Each clip must be shorter than the gap to the next one.
+- L1 (0.5s): "{N} of you moved in overnight."
+- L2 (3.0s): "And the colony grew a floor."
+- L3 (5.9s): "Yesterday... it was just me."
+- L4 (9.6s): "One floor. Empty bunks."
+- L5 (12.0s): "You commented your jobs. And you moved in."
+- L6 (15.6s): "Not enough bunks. The rest had to wait."
+- L7 (17.6s): "{F} follows. Every one built a panel."
+- L8 (floor time): "A new floor. Sixteen new bunks."
+- L9 (24.2s): "{fighter name} hunts the aliens."
+- L10 (27.1s): "Day two starts now."
+Render: `FILM=film2 OUT=out/day2-reel2.mp4 AUDIO=audio/day2/final.m4a node video/record.mjs`
