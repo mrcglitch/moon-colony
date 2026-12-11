@@ -114,7 +114,7 @@ const GEAR = [
   [/beer|brew/, { suit: '#b8741a', hat: 'strawhat' }],
   [/dome|shield|generator/, { suit: '#4de1ff', hat: 'hard', item: 'wrench' }],
   [/moonbike|explor|scout/, { suit: '#3aa6b8', hat: 'goggles' }],
-  [/musk|elon|tesla/, { suit: '#e0e0e8', hat: 'none' }],
+  [/musk|elon|tesla|cybertruck/, { suit: '#e0e0e8', hat: 'none' }],
   [/rocket/, { suit: '#e8edf5', hat: 'helmet' }],
   [/photo/, { suit: '#6b5a9a', hat: 'beret' }],
   [/chef|cook|baker|kitchen|empanada/, { suit: '#eef1f6', hat: 'toque' }],
@@ -233,7 +233,7 @@ const THERAPY = ['How are you feeling?', 'Tell me more...', 'Breathe in. Breathe
 const PATIENT = ['Moon dust everywhere...', 'I miss home.', 'Thanks, doc.', 'The bunk is small', 'When is the Beacon?'];
 const SMALLTALK = ['Nice day for it', 'Any news from Earth?', 'Beacon soon?', 'Did you eat?', 'Love this place'];
 const DUTIES = [
-  ['car', /musk|elon|tesla/],
+  ['car', /musk|elon|tesla|cybertruck/],
   ['coder', /it professional|programm|computer|coder|developer/],
   ['brew', /beer|brew/],
   ['dome', /dome|shield|generator/],
@@ -459,20 +459,28 @@ function drawBrewer(c, a, t) {
 }
 
 function drawCar(c, a, t) {
+  // a grey, angular, wedge-shaped electric pickup (not a brand copy: just the flat stainless-steel look)
   const x = Math.round(a.x), y = Math.round(a.y), dir = a.dir >= 0 ? 1 : -1;
-  const rr = (dx, dy, w, h, col) => R(c, dir > 0 ? x + dx : x + 32 - dx - w, y + dy, w, h, col);
-  const pp = (dx, dy, col) => P(c, dir > 0 ? x + dx : x + 31 - dx, y + dy, col);
+  const rr = (dx, dy, w, h, col) => R(c, dir > 0 ? x + dx : x + 34 - dx - w, y + dy, w, h, col);
+  const pp = (dx, dy, col) => P(c, dir > 0 ? x + dx : x + 33 - dx, y + dy, col);
   const moving = !(a.bikeS && a.bikeS.state === 'scan');
-  if (moving) for (let i = 0; i < 4; i++) { c.globalAlpha = 0.5 - i * 0.1; P(c, dir > 0 ? x - 2 - i * 3 : x + 34 + i * 3, y - 1 - (i % 2), '#b8b0a0'); c.globalAlpha = 1; }
-  // body: low red electric sedan with a glass cabin
-  rr(0, -8, 32, 4, '#d8323a'); rr(1, -9, 30, 1, '#ff6a6f'); rr(3, -12, 18, 4, '#d8323a'); rr(4, -11, 16, 3, '#2b4a6a');
-  rr(11, -11, 1, 3, '#d8323a'); rr(25, -7, 6, 1, '#a02028'); rr(0, -5, 32, 1, '#8a1a20');
-  // Brycen at the wheel in his astro helmet
-  rr(6, -11, 5, 3, a.lk.paint || '#c9d2e3'); rr(7, -11, 3, 2, '#7fe9ff'); pp(7, -11, '#d8fbff');
-  // lights and wheels
-  pp(31, -7, '#fff2b8'); pp(0, -7, '#ff3a4a'); c.globalAlpha = 0.18; for (let i = 0; i < 8; i++) R(c, dir > 0 ? x + 32 + i : x - i - 1, y - 8 - (i >> 2), 1, 2 + (i >> 1), '#fff2b8'); c.globalAlpha = 1;
-  for (const wx of [4, 22]) { rr(wx, -5, 7, 6, '#15182a'); rr(wx + 1, -4, 5, 4, '#3a4260'); rr(wx + 3, -3, 1, 2, '#b6c0d3'); }
-  if (!moving) { const k = Math.floor(t / 300) % 2; if (k) rr(14, -15, 3, 1, '#ffd23d'); }
+  if (moving) for (let i = 0; i < 4; i++) { c.globalAlpha = 0.5 - i * 0.1; P(c, dir > 0 ? x - 2 - i * 3 : x + 36 + i * 3, y - 1 - (i % 2), '#b8b0a0'); c.globalAlpha = 1; }
+  // wedge: tall at the back, one long straight slope down to a low nose
+  rr(0, -10, 34, 5, '#9aa0ab');                       // lower body
+  rr(1, -11, 22, 1, '#c3c8d2');
+  rr(0, -14, 22, 4, '#8b919c');                       // tall rear / bed side
+  rr(6, -15, 14, 1, '#b4bac5');                       // flat roof line
+  rr(20, -13, 4, 3, '#8b919c'); rr(24, -12, 4, 2, '#8b919c'); rr(28, -11, 4, 1, '#8b919c'); // the straight slope down
+  rr(0, -6, 34, 1, '#5d636e');                        // sill
+  // glass: one angular window
+  rr(8, -13, 10, 3, '#1c2433'); rr(18, -12, 4, 2, '#1c2433'); rr(9, -13, 3, 1, '#3a4a66');
+  // Elon at the wheel
+  rr(10, -13, 4, 3, a.lk.paint || '#c9d2e3'); rr(11, -13, 2, 2, '#7fe9ff');
+  // light bar across the nose, tail light, wheels
+  rr(31, -10, 3, 1, '#e8f6ff'); rr(0, -10, 2, 1, '#ff3a4a');
+  c.globalAlpha = 0.2; for (let i = 0; i < 9; i++) R(c, dir > 0 ? x + 34 + i : x - i - 1, y - 10 - (i >> 2), 1, 2 + (i >> 1), '#e8f6ff'); c.globalAlpha = 1;
+  for (const wx of [4, 24]) { rr(wx, -6, 8, 7, '#15182a'); rr(wx + 1, -5, 6, 5, '#3a4260'); rr(wx + 3, -4, 2, 3, '#b6c0d3'); }
+  if (!moving) { const k = Math.floor(t / 300) % 2; if (k) rr(8, -17, 4, 1, '#ffd23d'); }
 }
 
 function drawKitchenChef(c, a, t) {
@@ -1408,7 +1416,8 @@ export class World {
     a.x = x0 + span * (0.5 + 0.5 * Math.sin(u * 0.28));
     a.y = this.dormTop - 58 + Math.sin(u * 1.3) * 4;   // high over the roof
     a.dir = Math.cos(u * 0.28) > 0 ? 1 : -1; a.frame = 0;
-    a.say = ['Air: fine.', '', 'Gravity: low.', '', 'Still floating.', ''][Math.floor(t / 2200) % 6];
+    const ev = this.m.event, warn = ev && ev.state === 'incoming' ? `Meteors in ${ev.daysLeft} day${ev.daysLeft === 1 ? '' : 's'}!` : ev && ev.state === 'now' ? 'Take cover!' : 'Still floating.';
+    a.say = ['Air: fine.', '', 'Gravity: low.', '', warn, ''][Math.floor(t / 2200) % 6];
   }
 
   // ---- Quandale: builds a rocket, it blows up, he is black, and he starts over (a loop of 14 seconds) ----
@@ -1424,6 +1433,65 @@ export class World {
     else if (ph < 12.6) { a.soot = 1; if (ph > 10.6) a.say = ph < 11.6 ? '*cough*' : 'It was a small boom.'; }
     else { a.soot = Math.max(0, 1 - (ph - 12.6) / 0.8); if (ph > 12.9) a.say = 'Again.'; }
     a.dir = -1; a.frame = 0;
+  }
+
+  // ---- the coming event: a meteor shower and the base shield -----
+  // The shield is charged by follows and shares (see model.event). It fills from the sides up; the open gap at the top is where rocks get through.
+  drawEvent(c, t, dt) {
+    const ev = this.m.event;
+    if (!ev) return;
+    const G = this.G, cx = L.DORM_X + L.DORM_W / 2, rx = L.DORM_W / 2 + 28, top = this.dormTop - 14, hgt = G - top, pct = ev.pct / 100;
+    const E = this.ev || (this.ev = { rocks: [], fx: [], fires: [], next: t + 2500 });
+    // the dome: the covered part glows cyan, the open part blinks red
+    for (let i = 0; i <= 96; i++) {
+      const ang = Math.PI * i / 96, u = Math.abs(Math.cos(ang));
+      const px = Math.round(cx + Math.cos(ang) * rx), py = Math.round(G - Math.sin(ang) * hgt);
+      if (u >= 1 - pct - 1e-6) { c.globalAlpha = 0.7 + 0.25 * Math.sin(t / 260 + i / 5); R(c, px, py, 2, 2, '#7fe9ff'); c.globalAlpha = 0.25; R(c, px - 1, py + 2, 4, 1, '#4de1ff'); }
+      else if (ev.state !== 'over' && i % 3 === 0) { c.globalAlpha = 0.35 + 0.6 * ((Math.floor(t / 400) % 2)); R(c, px, py, 2, 2, '#ff5d6c'); }
+    }
+    if (pct >= 1) { c.globalAlpha = 0.05; for (let y = top; y < G; y += 2) { const w = Math.sqrt(1 - ((G - y) / hgt) ** 2) * rx; R(c, cx - w, y, 2 * w, 2, '#4de1ff'); } }
+    c.globalAlpha = 1;
+    // falling rocks: rarely two days out, more often tomorrow, a storm on the day
+    const rate = ev.state === 'now' ? 260 : ev.state === 'incoming' ? (ev.daysLeft >= 2 ? 9000 : 4200) : 0;
+    if (rate && t >= E.next) {
+      E.next = t + rate * (0.6 + Math.random() * 0.8);
+      const tx = cx + (Math.random() * 2 - 1) * (rx + 60), u = Math.abs(tx - cx) / rx;
+      const covered = u <= 1 && u >= 1 - pct;
+      const onBase = tx > L.DORM_X && tx < L.DORM_X + L.DORM_W;
+      const ty = covered ? G - Math.sqrt(1 - u * u) * hgt : onBase ? this.dormTop : G + 4 + Math.random() * 10;
+      const dur = 900 + Math.random() * 500, vx = 0.18 + Math.random() * 0.1;
+      E.rocks.push({ tx, ty, covered, onBase, t0: t, dur, x0: tx - vx * dur, y0: ty - 0.55 * dur * 0.9, big: Math.random() < 0.3 });
+    }
+    E.rocks = E.rocks.filter((r) => {
+      const k = (t - r.t0) / r.dur;
+      if (k >= 1) {
+        E.fx.push({ x: r.tx, y: r.ty, t0: t, covered: r.covered, big: r.big });
+        if (!r.covered && r.onBase && ev.outcome !== 'safe' && E.fires.length < 7) E.fires.push({ x: r.tx, y: r.ty, t0: t });
+        return false;
+      }
+      const hx = r.x0 + (r.tx - r.x0) * k, hy = r.y0 + (r.ty - r.y0) * k;
+      for (let j = 0; j < 14; j++) { const f = j / 14; c.globalAlpha = 1 - f; P(c, hx - (r.tx - r.x0) * 0.03 * j * 0.6, hy - (r.ty - r.y0) * 0.03 * j * 0.6, j < 3 ? '#ffe9a0' : j < 8 ? '#ff9a3c' : '#e0453a'); }
+      c.globalAlpha = 1; R(c, hx, hy, r.big ? 3 : 2, r.big ? 3 : 2, '#fff2b8');
+      return true;
+    });
+    E.fx = E.fx.filter((f) => {
+      const age = t - f.t0, dur = f.covered ? 600 : 800;
+      if (age > dur) return false;
+      const k = age / dur;
+      c.globalAlpha = 1 - k;
+      if (f.covered) { const r = 2 + k * (f.big ? 12 : 8); for (let a2 = 0; a2 < 14; a2++) { const an = a2 / 14 * Math.PI * 2; P(c, f.x + Math.cos(an) * r, f.y + Math.sin(an) * r * 0.7, a2 % 2 ? '#c8f6ff' : '#4de1ff'); } }
+      else { const r = 2 + k * (f.big ? 9 : 6); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const dd = Math.hypot(dx, dy); if (dd <= r) P(c, f.x + dx, f.y + dy * 0.8, dd < r * 0.4 ? '#fff2b8' : dd < r * 0.7 ? '#ffd23d' : '#ff7a2a'); } }
+      c.globalAlpha = 1;
+      return true;
+    });
+    // damage that stays: fires and smoke on the roof (rocks that got through, or after the day if the shield was not full)
+    let burns = E.fires.map((f) => [f.x, f.y]);
+    if (ev.state === 'over' && ev.outcome !== 'safe' && !burns.length) burns = [[L.DORM_X + 40, this.dormTop], [L.DORM_X + 120, this.dormTop], [L.DORM_X + 170, this.dormTop]].slice(0, ev.outcome === 'wrecked' ? 3 : 1);
+    for (const [bx, by] of burns) {
+      for (let i = 0; i < 5; i++) P(c, bx - 2 + i, by - 1 - ((Math.floor(t / 90) + i) % 3 === 0 ? 1 : 0), i % 2 ? '#ffd23d' : '#ff7a2a');
+      R(c, bx - 3, by, 7, 1, '#2b2838');
+      for (let n = 0; n < 4; n++) { const ph = ((t / 380) + n * 1.9) % 7; c.globalAlpha = Math.max(0, 0.6 - ph / 11); R(c, bx - 1 + n + Math.round(Math.sin(t / 400 + n)), by - 3 - ph * 2, 3, 2, '#6b6f80'); c.globalAlpha = 1; }
+    }
   }
 
   // ---- little conversations ------------------------------------------------
@@ -1671,7 +1739,7 @@ export class World {
       if (a.duty === 'car') a.say = ['', 'Mars is next.', '', '', 'Zero emissions.', ''][Math.floor(t / 2400) % 6];
       if (a.duty === 'coder') a.say = ['Compiling...', '', 'Bug found.', '', 'Base online.', ''][Math.floor(t / 2300) % 6];
       if (a.duty === 'brew') a.say = ['Brewing...', '', 'Needs more hops.', '', 'Cheers!', ''][Math.floor(t / 2300) % 6];
-      if (a.duty === 'dome') a.say = ['Waste in. Fuel out.', '', '', 'Shield: 100%', '', ''][Math.floor(t / 2500) % 6];
+      if (a.duty === 'dome') a.say = ['Waste in. Fuel out.', '', '', `Shield: ${m.event ? m.event.pct : 100}%`, '', ''][Math.floor(t / 2500) % 6];
       if (a.roam && !a.off) a.y = G + 3 + Math.round(5 * (1 + Math.sin(t / 1500 + a.sw)));
       if (!a.static && !a.off && !a.chat && !a.always) {
         if (a.pause > 0) a.pause -= dt;
@@ -1719,5 +1787,6 @@ export class World {
         R(c, a.x, by - 2, 8, 1, PAL.warn); R(c, a.x + 1, by - 1, 6, 1, PAL.warn); R(c, a.x + 3, by, 2, 1, PAL.warn);
       }
     }
+    this.drawEvent(c, t, dt);
   }
 }

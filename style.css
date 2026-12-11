@@ -39,8 +39,8 @@ b, strong { font-weight: 700; }
 
 .banner { position: absolute; top: 12px; right: 12px; font-weight: 700; font-size: 12px; letter-spacing: 0.04em; padding: 6px 10px; border: 2px solid; box-shadow: 3px 3px 0 #000; }
 .banner.demo { background: #2a1d00; color: var(--accent); border-color: var(--accent); }
-.banner.bad { top: 50px; background: #2a0a10; color: var(--red); border-color: var(--red); animation: blink 1s steps(2) infinite; }
-.banner.good { top: 50px; background: #00202a; color: var(--o2); border-color: var(--o2); }
+.banner.bad { top: 112px; left: 12px; right: auto; background: #2a0a10; color: var(--red); border-color: var(--red); animation: blink 1s steps(2) infinite; }
+.banner.good { top: 112px; left: 12px; right: auto; background: #00202a; color: var(--o2); border-color: var(--o2); }
 @keyframes blink { 50% { opacity: 0.5; } }
 
 #dock { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; }

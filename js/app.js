@@ -515,6 +515,11 @@ function tabJoin() {
 
     <h3>How the colony gets built</h3>
     <div class="build">
+      ${M.event ? `<div class="build-row">
+        <div class="flow"><span>${M.event.perFollow} follow</span><i>=</i><span>${M.event.perFollow} power</span><i>·</i><span>1 share</span><i>=</i><span>${M.event.perShare} power</span></div>
+        ${bar(M.event.pct, 100, M.event.pct >= 100 ? 'var(--green)' : M.event.pct >= 50 ? 'var(--warn)' : 'var(--red)')}
+        <small><b>☄ ${esc(M.event.name)}${M.event.state === 'incoming' ? ` in ${M.event.daysLeft} day${M.event.daysLeft === 1 ? '' : 's'} (Day ${M.event.day})` : M.event.state === 'now' ? ' is here' : ' has passed'}.</b> Shield: ${M.event.power} of ${M.event.goal} power (${M.event.pct}%). ${M.event.pct >= 100 ? 'The shield is full. The base is safe.' : M.event.pct >= 50 ? 'Not full yet: some of the base will be hit.' : 'Too low: the base will be wrecked.'} Follow and share the post to charge it.</small>
+      </div>` : ''}
       <div class="build-row">
         <div class="flow"><span>1 follow</span><i>→</i><span>1 panel</span><i>→</i><span>${per} panels = 1 module</span></div>
         ${bar(M.nextProgress, per)}
@@ -612,10 +617,15 @@ function renderHud() {
   o2.textContent = `${Math.round(M.oxygen)}%`;
   o2.style.color = M.oxygen > 50 ? 'var(--o2)' : M.oxygen > 25 ? 'var(--warn)' : 'var(--red)';
   $('#s-beacon').textContent = `${M.beacon}/${M.beaconMax}`;
+  const sh = $('#s-shield-wrap');
+  sh.hidden = !M.event;
+  if (M.event) { const sv = $('#s-shield'); sv.textContent = `${M.event.pct}%`; sv.style.color = M.event.pct >= 100 ? 'var(--green)' : M.event.pct >= 50 ? 'var(--warn)' : 'var(--red)'; }
   document.title = `${M.name} · find your bunk`;
   $('#demo-banner').hidden = !DEMO;
   const st = $('#status-banner');
-  if (M.oxygen <= 0) { st.hidden = false; st.textContent = 'OXYGEN GONE · SEASON OVER'; st.className = 'banner bad'; }
+  const ev = M.event;
+  if (ev && ev.state !== 'over') { st.hidden = false; st.className = 'banner bad'; st.textContent = ev.state === 'now' ? `☄ ${ev.name} · IT'S HAPPENING · SHIELD ${ev.pct}%` : `☄ ${ev.name} IN ${ev.daysLeft} DAY${ev.daysLeft === 1 ? '' : 'S'} · SHIELD ${ev.pct}%`; }
+  else if (M.oxygen <= 0) { st.hidden = false; st.textContent = 'OXYGEN GONE · SEASON OVER'; st.className = 'banner bad'; }
   else if (M.beacon >= M.beaconMax) { st.hidden = false; st.textContent = 'SIGNAL REACHED EARTH · WE GO HOME'; st.className = 'banner good'; }
   else if (M.oxygen <= 25) { st.hidden = false; st.textContent = 'LOW OXYGEN · SHARE TO SEND CANISTERS'; st.className = 'banner bad'; }
   else st.hidden = true;

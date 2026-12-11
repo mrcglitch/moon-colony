@@ -80,8 +80,23 @@ export function buildModel(d) {
   const rankWeek = new Map(byWeek.map((c, i) => [c, i + 1]));
   const rankAll = new Map(byAll.map((c, i) => [c, i + 1]));
 
+  // a coming event (meteor shower): the shield is charged by follows and shares, and what happens on the day depends on how full it is
+  let event = null;
+  if (d.event && d.event.day != null) {
+    const e = d.event, pf = Number(e.perFollow ?? 1), ps = Number(e.perShare ?? 3), goal = Number(e.goal) || 200;
+    const power = Math.round(followers * pf + shares * ps);
+    const pct = Math.max(0, Math.min(100, Math.round((power / goal) * 100)));
+    const daysLeft = Number(e.day) - day;
+    event = {
+      name: String(e.name || 'Meteor shower').toUpperCase().slice(0, 24), text: String(e.text || '').slice(0, 220),
+      day: Number(e.day), daysLeft, power, goal, pct, perFollow: pf, perShare: ps,
+      state: daysLeft > 0 ? 'incoming' : daysLeft === 0 ? 'now' : 'over',
+      outcome: pct >= 100 ? 'safe' : pct >= 50 ? 'damaged' : 'wrecked',
+    };
+  }
+
   return {
-    d, R, cols, founder, residents, byAll, byWeek, rankWeek, rankAll,
+    d, R, cols, event, founder, residents, byAll, byWeek, rankWeek, rankAll,
     name: d.name || 'Moon Colony',
     handle: cleanHandle(d.handle),
     day, followers, shares, modules, moduleNames,

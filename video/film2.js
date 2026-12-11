@@ -42,7 +42,7 @@ function sync(t) {
   const key = `${s.phase}|${s.nCol}|${s.followers}`;
   phase = s.phase;
   if (key === curKey) return s;
-  const d = { ...DATA, colonists: DATA.colonists.slice(0, 1 + s.nCol), stats: { ...DATA.stats, followers: s.followers }, oxygen: { ...DATA.oxygen, level: 100 } };
+  const d = { ...DATA, colonists: DATA.colonists.slice(0, 1 + s.nCol), stats: { ...DATA.stats, followers: s.followers }, event: undefined, oxygen: { ...DATA.oxygen, level: 100 } };
   M = buildModel(d);
   M.beacon = 0;
   world.build(M);

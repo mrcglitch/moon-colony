@@ -193,8 +193,8 @@
       "handle": "aj_lwk"
     },
     {
-      "name": "Brycen",
-      "role": "Elon Musk?",
+      "name": "Elon Musk",
+      "role": "Cybertruck driver (Mars next)",
       "joined": 1,
       "points": {
         "week": 23,
@@ -378,6 +378,10 @@
   "log": [
     {
       "day": 2,
+      "text": "WARNING: a meteor shower reaches the moon on Day 4. Aiman's shield generator needs 200 power or the base takes the hits. Follows give 1 power, shares give 3."
+    },
+    {
+      "day": 2,
       "text": "Dane joins Quandale's rocket program, Mike starts brewing beer. 25 followers. Everyone outside now wears an astro suit with their own hat or gear."
     },
     {
@@ -388,5 +392,13 @@
       "day": 0,
       "text": "Landing day. One module. One colonist. 100% oxygen."
     }
-  ]
+  ],
+  "event": {
+    "name": "Meteor shower",
+    "day": 4,
+    "goal": 200,
+    "perFollow": 1,
+    "perShare": 3,
+    "text": "A meteor shower hits on Day 4. Every follow gives the base shield 1 power, every share gives 3. Reach 200 to save the colony."
+  }
 }
