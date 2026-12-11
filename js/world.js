@@ -110,6 +110,8 @@ function disc(c, cx, cy, r, col) {
 // A small costume for the job each colonist asked for: a hat, a suit colour and
 // something in their hand. Anything we don't recognise just gets a plain suit.
 const GEAR = [
+  [/it professional|programm|computer|coder/, { suit: '#44d6a0', hat: 'headset' }],
+  [/beer|brew/, { suit: '#b8741a', hat: 'strawhat' }],
   [/dome|shield|generator/, { suit: '#4de1ff', hat: 'hard', item: 'wrench' }],
   [/moonbike|explor|scout/, { suit: '#3aa6b8', hat: 'goggles' }],
   [/rocket/, { suit: '#e8edf5', hat: 'helmet' }],
@@ -216,6 +218,7 @@ function drawSuited(c, x, y, lk, bob) {
   R(c, x - 1, t + 6, 1, 4, dark);
   R(c, x + 2, t + 7, 4, 2, lk.paint ? '#f4f1e6' : lk.suit); if (lk.paint) R(c, x + 2, t + 9, 4, 1, lk.suit);
   P(c, x + 6, t + 7, PAL.green);
+  if (lk.gear && lk.gear.hat && !lk.noHat) drawGear(c, x, t - 1, { hat: lk.gear.hat }, lk.curDir || 1); // their own hat or cap on top of the helmet
   R(c, x + 1, t + 11, 2, 4 + bob, dark); R(c, x + 5, t + 11, 2, 4 + bob, dark);
   R(c, x + 1, t + 14 + bob, 2, 1, '#0b0e1a'); R(c, x + 5, t + 14 + bob, 2, 1, '#0b0e1a');
 }
@@ -229,6 +232,8 @@ const THERAPY = ['How are you feeling?', 'Tell me more...', 'Breathe in. Breathe
 const PATIENT = ['Moon dust everywhere...', 'I miss home.', 'Thanks, doc.', 'The bunk is small', 'When is the Beacon?'];
 const SMALLTALK = ['Nice day for it', 'Any news from Earth?', 'Beacon soon?', 'Did you eat?', 'Love this place'];
 const DUTIES = [
+  ['coder', /it professional|programm|computer|coder|developer/],
+  ['brew', /beer|brew/],
   ['dome', /dome|shield|generator/],
   ['float', /float|gravity|space scientist/],
   ['biker', /moonbike|explorer|scout|surround/],
@@ -260,6 +265,8 @@ const STATIONS = {
   build: { x: 524, step: 16 },
   biker: { x: 300, step: 0, dy: 10 },
   dome: { x: 880, step: 0, dy: 13 },
+  coder: { x: 716, step: 0, dy: 15 },
+  brew: { x: 966, step: 0, dy: 13 },
   float: { x: 330, step: 0, dy: 0 },
   rocket: { x: 770, step: 0, dy: 15 },
   grower: { x: 590, step: 0, dy: 13 },
@@ -421,6 +428,33 @@ function drawDome(c, a, t) {
   if (carry) R(c, x + 5 + Math.round((1 - tt) * -10), y - 9, 4, 4, '#7a5a3a');
 }
 
+function drawCoder(c, a, t) {
+  const x = Math.round(a.x), y = Math.round(a.y), k = Math.floor(t / 170) % 2;
+  // desk with a big screen of scrolling code, a keyboard and a mug
+  R(c, x + 8, y - 6, 24, 2, '#6b4a2a'); R(c, x + 9, y - 4, 2, 4, '#4a3320'); R(c, x + 29, y - 4, 2, 4, '#4a3320');
+  R(c, x + 12, y - 20, 16, 13, '#15182a'); R(c, x + 13, y - 19, 14, 11, '#0b1d1a'); R(c, x + 19, y - 7, 2, 1, '#8d96a8');
+  for (let i = 0; i < 5; i++) { const w = 3 + ((Math.floor(t / 300) + i * 3) % 7); R(c, x + 14, y - 18 + i * 2, w, 1, i % 2 ? '#5bd46a' : '#7fe9ff'); }
+  P(c, x + 25, y - 18 + (k ? 0 : 1), '#ffd23d');
+  R(c, x + 13, y - 7, 14, 1, '#b6c0d3');
+  R(c, x + 28, y - 9, 3, 3, '#e8edf5'); P(c, x + 29, y - 10 - (k ? 1 : 0), '#ffffff');      // coffee, steaming
+  drawSuited(c, x, y, a.lk, 0);
+  R(c, x + 8, y - 7 - (k ? 1 : 0), 4, 1, a.lk.paint || '#8d96a8');                           // hands on the keys
+}
+
+function drawBrewer(c, a, t) {
+  const x = Math.round(a.x), y = Math.round(a.y), k = Math.floor(t / 240) % 2;
+  // copper kettle on a little fire, a barrel and a row of mugs
+  R(c, x + 12, y - 12, 14, 12, '#c9702a'); R(c, x + 11, y - 13, 16, 2, '#e0903a'); R(c, x + 14, y - 11, 3, 8, '#e8a85a'); R(c, x + 13, y - 15, 12, 2, '#a85a1e');
+  R(c, x + 12, y - 1, 14, 1, '#3a2a1a'); for (let i = 0; i < 4; i++) P(c, x + 14 + i * 3, y - 2 - ((Math.floor(t / 100) + i) % 3 === 0 ? 1 : 0), i % 2 ? '#ffd23d' : '#ff7a2a');
+  for (let n = 0; n < 4; n++) { const ph = ((t / 300) + n * 1.7) % 6; c.globalAlpha = Math.max(0, 0.7 - ph / 8); P(c, x + 15 + n * 3 + Math.round(Math.sin(t / 250 + n)), y - 17 - ph, '#f6e9c0'); c.globalAlpha = 1; }   // foam and steam
+  R(c, x + 29, y - 11, 11, 11, '#7a4a22'); R(c, x + 29, y - 8, 11, 1, '#c9a56a'); R(c, x + 29, y - 3, 11, 1, '#c9a56a'); R(c, x + 33, y - 8, 3, 3, '#ffd23d');   // barrel
+  for (let i = 0; i < 3; i++) { R(c, x + 43 + i * 5, y - 6, 4, 6, '#f4f1e6'); R(c, x + 43 + i * 5, y - 6, 4, 2, '#e8b030'); R(c, x + 47 + i * 5, y - 5, 1, 3, '#f4f1e6'); }
+  // Mike stirs, in a leather apron
+  drawSuited(c, x, y, a.lk, 0);
+  R(c, x + 2, y - 9, 4, 8, '#7a4a22'); R(c, x + 2, y - 9, 4, 1, '#c9a56a');
+  R(c, x + 8, y - 12 + (k ? 1 : 0), 1, 10, '#c9a56a'); R(c, x + 8, y - 13 + (k ? 1 : 0), 4, 1, '#c9a56a');
+}
+
 function drawKitchenChef(c, a, t) {
   const x = Math.round(a.x), f = Math.round(a.y), kx = L.DORM_X + 36, k = Math.floor(t / 280) % 2;
   drawPerson(c, x, f, a.lk, -1, 0, false);
@@ -442,10 +476,13 @@ function drawDuty(c, a, t) {
   if (a.kitchen) return drawKitchenChef(c, a, t);
   const x = Math.round(a.x), y = Math.round(a.y), d = a.duty;
   const k = Math.floor(t / 260) % 2, dir = a.dir || 1;
+  a.lk.curDir = dir;
   const sx = dir > 0 ? x + 9 : x - 2;
   switch (d) {
     case 'biker': drawBike(c, a, t); break;
     case 'float': drawFloater(c, a, t); break;
+    case 'coder': drawCoder(c, a, t); break;
+    case 'brew': drawBrewer(c, a, t); break;
     case 'dome': drawDome(c, a, t); break;
     case 'rocket': drawRocketScene(c, a, t); break;
     case 'grower': drawGrower(c, a, t); break;
@@ -567,6 +604,7 @@ const ICONS = {
   heart:   { c: ['#ff5d6c', '#ffffff'], b: ['.x.x.', 'xxxxx', 'xxxxx', '.xxx.', '..x..'] },
 };
 const ICON_FOR = [
+  [/it professional|programm|computer|coder/, 'star'], [/beer|brew/, 'chef'],
   [/moonbike|explor|scout/, 'star'], [/rocket/, 'flame'], [/photo/, 'flask'], [/food|grower/, 'plant'],
   [/chef|cook|baker|kitchen|empanada/, 'chef'], [/botan|farm|garden|plant/, 'plant'],
   [/repair|fix|mechanic|technician|builder|build|engineer|construct|plumb|weld|solar|electric/, 'wrench'],
@@ -1428,7 +1466,7 @@ export class World {
         a.duty = duty; a.roam = !!st.roam;
         a.fighter = duty === 'fighter';
         a.miner = duty === 'miner'; a.biker = duty === 'biker'; a.rocket = duty === 'rocket';
-        a.always = ['fighter', 'miner', 'biker', 'rocket', 'grower', 'photo', 'dome', 'float'].includes(duty); // these jobs are never on shift, they are out all day
+        a.always = ['fighter', 'miner', 'biker', 'rocket', 'grower', 'photo', 'dome', 'float', 'coder', 'brew'].includes(duty); // these jobs are never on shift, they are out all day
         if (h.kind === 'dorm' && !a.always) { // off shift they sleep and hang around in their own room
           const lv = h.count > 8 ? 4 : 2;
           a.hx = this.bedX(L.DORM_X, Math.floor(h.slot / lv)) + 3 + rr() * 6;
@@ -1609,6 +1647,8 @@ export class World {
       if (a.biker) this.bikeStep(a, t, dt);
       if (a.rocket) this.rocketStep(a, t);
       if (a.duty === 'float') this.floatStep(a, t);
+      if (a.duty === 'coder') a.say = ['Compiling the rocket...', '', 'Bug found.', '', 'Run #2: fixed?', ''][Math.floor(t / 2300) % 6];
+      if (a.duty === 'brew') a.say = ['Brewing...', '', 'Needs more hops.', '', 'Cheers!', ''][Math.floor(t / 2300) % 6];
       if (a.duty === 'dome') a.say = ['Waste in. Fuel out.', '', '', 'Shield: 100%', '', ''][Math.floor(t / 2500) % 6];
       if (a.roam && !a.off) a.y = G + 3 + Math.round(5 * (1 + Math.sin(t / 1500 + a.sw)));
       if (!a.static && !a.off && !a.chat && !a.always) {

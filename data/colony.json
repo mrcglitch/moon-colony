@@ -2,11 +2,11 @@
   "name": "Moon Colony 01",
   "handle": "mooncolony1",
   "season": 1,
-  "day": 1,
+  "day": 2,
   "updated": "2026-12-10",
   "stats": {
-    "followers": 23,
-    "shares": 14
+    "followers": 25,
+    "shares": 16
   },
   "oxygen": {
     "level": 100,
@@ -332,6 +332,26 @@
         "week": 20,
         "all": 20
       }
+    },
+    {
+      "name": "Dane",
+      "handle": "kulcsar_denes2005",
+      "role": "IT professional (helps Quandale)",
+      "joined": 2,
+      "points": {
+        "week": 10,
+        "all": 10
+      }
+    },
+    {
+      "name": "Mike Literourus",
+      "handle": "file_name_556.exe",
+      "role": "Beer maker",
+      "joined": 2,
+      "points": {
+        "week": 13,
+        "all": 13
+      }
     }
   ],
   "shops": [],
@@ -344,12 +364,22 @@
     },
     {
       "day": 1,
-      "followers": 21,
+      "followers": 25,
       "oxygen": 100,
       "colonists": 30
+    },
+    {
+      "day": 2,
+      "followers": 25,
+      "oxygen": 100,
+      "colonists": 32
     }
   ],
   "log": [
+    {
+      "day": 2,
+      "text": "Dane joins Quandale's rocket program, Mike starts brewing beer. 25 followers. Everyone outside now wears an astro suit with their own hat or gear."
+    },
     {
       "day": 1,
       "text": "23 followers and 29 colonists. Module 2 is built. Mir Shahbaz checks the air, Aiman turns waste into fuel, Mari hunts aliens. The Beacon needs 100 followers per segment."
