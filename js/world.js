@@ -264,11 +264,11 @@ const STATIONS = {
   chef: { x: 204, step: -18 },
   comms: { x: 124, step: 16 },
   miner: { x: 404, step: 18, dy: 9 }, // starting spot only: miners roam between dig spots
-  build: { x: 566, step: 16 },
+  build: { x: 332, step: 18, dy: 6 },
   biker: { x: 300, step: 0, dy: 10 },
-  dome: { x: 880, step: 0, dy: 13 },
+  dome: { x: 516, step: 0, dy: 15 },
   car: { x: 440, step: 0, dy: 16 },
-  coder: { x: 518, step: 0, dy: 15 },
+  coder: { x: 518, step: 0, dy: 15 }, // (Dane works inside, see the actor setup)
   brew: { x: 146, step: 0, dy: 16 },
   float: { x: 330, step: 0, dy: 0 },
   rocket: { x: 770, step: 0, dy: 15 },
@@ -1546,6 +1546,12 @@ export class World {
       if (duty === 'chef' && m.modules > 1) { // the chef cooks in the galley on the second floor
         a.duty = 'chef'; a.kitchen = true; a.static = true; a.dir = -1;
         a.x = L.DORM_X + 36 + 22; a.y = this.modY(1).yB - 4;
+        this.actors.push(a);
+        continue;
+      }
+      if (duty === 'coder') { // Dane works inside the base, at a computer on the command floor
+        a.duty = 'coder'; a.static = true; a.dir = 1;
+        a.x = L.DORM_X + 104; a.y = this.modY(0).yB - 4;
         this.actors.push(a);
         continue;
       }

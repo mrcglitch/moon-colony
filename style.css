@@ -183,3 +183,6 @@ select { width: 100%; margin: 8px 0; font: inherit; background: #05060f; color: 
 .modal-card p.small { font-size: 13px; color: #7a6a58; }
 .modal-link { display: block; text-align: center; margin: 6px 0 10px; padding: 10px; border: 2px solid #1a1522; color: #1a1522; text-decoration: none; font-family: var(--pixel); font-size: 20px; }
 .modal-ok { display: block; width: 100%; padding: 12px; background: #f7cd62; border: 0; border-bottom: 5px solid #c89a3a; color: #1a1522; font-family: var(--pixel); font-size: 22px; cursor: pointer; }
+
+/* the status banner sits under the stats, inside the HUD, so it never covers them */
+#hud .banner { position: static; align-self: flex-start; font-size: 11px; padding: 4px 8px; margin-top: 2px; }
