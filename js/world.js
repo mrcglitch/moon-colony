@@ -1446,7 +1446,7 @@ export class World {
     for (let i = 0; i <= 96; i++) {
       const ang = Math.PI * i / 96, u = Math.abs(Math.cos(ang));
       const px = Math.round(cx + Math.cos(ang) * rx), py = Math.round(G - Math.sin(ang) * hgt);
-      if (u >= 1 - pct - 1e-6) { c.globalAlpha = 0.7 + 0.25 * Math.sin(t / 260 + i / 5); R(c, px, py, 2, 2, '#7fe9ff'); c.globalAlpha = 0.25; R(c, px - 1, py + 2, 4, 1, '#4de1ff'); }
+      if (u >= 1 - pct - 1e-6) { c.globalAlpha = 0.7 + 0.25 * Math.sin(t / 260 + i / 5); R(c, px - 1, py - 1, 3, 3, '#7fe9ff'); c.globalAlpha = 0.3; R(c, px - 2, py + 2, 5, 2, '#4de1ff'); }
       else if (ev.state !== 'over' && i % 3 === 0) { c.globalAlpha = 0.35 + 0.6 * ((Math.floor(t / 400) % 2)); R(c, px, py, 2, 2, '#ff5d6c'); }
     }
     if (pct >= 1) { c.globalAlpha = 0.05; for (let y = top; y < G; y += 2) { const w = Math.sqrt(1 - ((G - y) / hgt) ** 2) * rx; R(c, cx - w, y, 2 * w, 2, '#4de1ff'); } }

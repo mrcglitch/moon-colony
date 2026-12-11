@@ -5,7 +5,7 @@
   "day": 2,
   "updated": "2026-12-10",
   "stats": {
-    "followers": 25,
+    "followers": 30,
     "shares": 16
   },
   "oxygen": {
@@ -370,7 +370,7 @@
     },
     {
       "day": 2,
-      "followers": 25,
+      "followers": 30,
       "oxygen": 100,
       "colonists": 32
     }
