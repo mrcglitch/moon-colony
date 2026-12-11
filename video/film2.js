@@ -108,7 +108,7 @@ function forceDig(t) {
 let biked = false;
 function forceBikes(t) {
   if (biked || t < T.bike) return;
-  world.actors.filter((x) => x.biker).forEach((a, i) => {
+  world.actors.filter((x) => x.duty === 'biker').forEach((a, i) => {
     a.bikeS = { state: 'ride', t0: 20000 + t * 1000, tx: 300 + i * 20, ty: world.G + 9 + i * 10 };
     a.x = 120 - i * 40; a.y = world.G + 9 + i * 10; a.dir = 1; a.frame = 0;
   });

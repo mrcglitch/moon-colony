@@ -122,7 +122,7 @@ async function render() {
     const ch = cw * h / w;
     crop(a.x + dx - cw / 2, a.y - ch + dy, cw, ch, x, y, w, h);
   };
-  const hunter = by('fighter'), miner = by('miner'), rider = world.actors.filter((a) => a.biker).pop(), rocketeer = by('rocket');
+  const hunter = by('fighter'), miner = by('miner'), rider = world.actors.filter((a) => a.duty === 'biker').pop(), rocketeer = by('rocket');
   card(face(hunter, 56, 12, 8), 'MARI', 150, 1500, -6);
   card(face(miner, 34), 'BLUE NOVA', 395, 1470, 3, { cs: 30 });
   card(face(rider, 54, 12, 8), 'RIZZ', 645, 1470, -3);

@@ -114,6 +114,7 @@ const GEAR = [
   [/beer|brew/, { suit: '#b8741a', hat: 'strawhat' }],
   [/dome|shield|generator/, { suit: '#4de1ff', hat: 'hard', item: 'wrench' }],
   [/moonbike|explor|scout/, { suit: '#3aa6b8', hat: 'goggles' }],
+  [/musk|elon|tesla/, { suit: '#e0e0e8', hat: 'none' }],
   [/rocket/, { suit: '#e8edf5', hat: 'helmet' }],
   [/photo/, { suit: '#6b5a9a', hat: 'beret' }],
   [/chef|cook|baker|kitchen|empanada/, { suit: '#eef1f6', hat: 'toque' }],
@@ -232,6 +233,7 @@ const THERAPY = ['How are you feeling?', 'Tell me more...', 'Breathe in. Breathe
 const PATIENT = ['Moon dust everywhere...', 'I miss home.', 'Thanks, doc.', 'The bunk is small', 'When is the Beacon?'];
 const SMALLTALK = ['Nice day for it', 'Any news from Earth?', 'Beacon soon?', 'Did you eat?', 'Love this place'];
 const DUTIES = [
+  ['car', /musk|elon|tesla/],
   ['coder', /it professional|programm|computer|coder|developer/],
   ['brew', /beer|brew/],
   ['dome', /dome|shield|generator/],
@@ -265,6 +267,7 @@ const STATIONS = {
   build: { x: 524, step: 16 },
   biker: { x: 300, step: 0, dy: 10 },
   dome: { x: 880, step: 0, dy: 13 },
+  car: { x: 440, step: 0, dy: 16 },
   coder: { x: 716, step: 0, dy: 15 },
   brew: { x: 966, step: 0, dy: 13 },
   float: { x: 330, step: 0, dy: 0 },
@@ -455,6 +458,23 @@ function drawBrewer(c, a, t) {
   R(c, x + 8, y - 12 + (k ? 1 : 0), 1, 10, '#c9a56a'); R(c, x + 8, y - 13 + (k ? 1 : 0), 4, 1, '#c9a56a');
 }
 
+function drawCar(c, a, t) {
+  const x = Math.round(a.x), y = Math.round(a.y), dir = a.dir >= 0 ? 1 : -1;
+  const rr = (dx, dy, w, h, col) => R(c, dir > 0 ? x + dx : x + 32 - dx - w, y + dy, w, h, col);
+  const pp = (dx, dy, col) => P(c, dir > 0 ? x + dx : x + 31 - dx, y + dy, col);
+  const moving = !(a.bikeS && a.bikeS.state === 'scan');
+  if (moving) for (let i = 0; i < 4; i++) { c.globalAlpha = 0.5 - i * 0.1; P(c, dir > 0 ? x - 2 - i * 3 : x + 34 + i * 3, y - 1 - (i % 2), '#b8b0a0'); c.globalAlpha = 1; }
+  // body: low red electric sedan with a glass cabin
+  rr(0, -8, 32, 4, '#d8323a'); rr(1, -9, 30, 1, '#ff6a6f'); rr(3, -12, 18, 4, '#d8323a'); rr(4, -11, 16, 3, '#2b4a6a');
+  rr(11, -11, 1, 3, '#d8323a'); rr(25, -7, 6, 1, '#a02028'); rr(0, -5, 32, 1, '#8a1a20');
+  // Brycen at the wheel in his astro helmet
+  rr(6, -11, 5, 3, a.lk.paint || '#c9d2e3'); rr(7, -11, 3, 2, '#7fe9ff'); pp(7, -11, '#d8fbff');
+  // lights and wheels
+  pp(31, -7, '#fff2b8'); pp(0, -7, '#ff3a4a'); c.globalAlpha = 0.18; for (let i = 0; i < 8; i++) R(c, dir > 0 ? x + 32 + i : x - i - 1, y - 8 - (i >> 2), 1, 2 + (i >> 1), '#fff2b8'); c.globalAlpha = 1;
+  for (const wx of [4, 22]) { rr(wx, -5, 7, 6, '#15182a'); rr(wx + 1, -4, 5, 4, '#3a4260'); rr(wx + 3, -3, 1, 2, '#b6c0d3'); }
+  if (!moving) { const k = Math.floor(t / 300) % 2; if (k) rr(14, -15, 3, 1, '#ffd23d'); }
+}
+
 function drawKitchenChef(c, a, t) {
   const x = Math.round(a.x), f = Math.round(a.y), kx = L.DORM_X + 36, k = Math.floor(t / 280) % 2;
   drawPerson(c, x, f, a.lk, -1, 0, false);
@@ -481,6 +501,7 @@ function drawDuty(c, a, t) {
   switch (d) {
     case 'biker': drawBike(c, a, t); break;
     case 'float': drawFloater(c, a, t); break;
+    case 'car': drawCar(c, a, t); break;
     case 'coder': drawCoder(c, a, t); break;
     case 'brew': drawBrewer(c, a, t); break;
     case 'dome': drawDome(c, a, t); break;
@@ -1465,8 +1486,8 @@ export class World {
         const n = (this._duty[duty] = (this._duty[duty] || 0) + 1) - 1;
         a.duty = duty; a.roam = !!st.roam;
         a.fighter = duty === 'fighter';
-        a.miner = duty === 'miner'; a.biker = duty === 'biker'; a.rocket = duty === 'rocket';
-        a.always = ['fighter', 'miner', 'biker', 'rocket', 'grower', 'photo', 'dome', 'float', 'coder', 'brew'].includes(duty); // these jobs are never on shift, they are out all day
+        a.miner = duty === 'miner'; a.biker = duty === 'biker' || duty === 'car'; a.rocket = duty === 'rocket';
+        a.always = ['fighter', 'miner', 'biker', 'rocket', 'grower', 'photo', 'dome', 'float', 'coder', 'brew', 'car'].includes(duty); // these jobs are never on shift, they are out all day
         if (h.kind === 'dorm' && !a.always) { // off shift they sleep and hang around in their own room
           const lv = h.count > 8 ? 4 : 2;
           a.hx = this.bedX(L.DORM_X, Math.floor(h.slot / lv)) + 3 + rr() * 6;
@@ -1647,6 +1668,7 @@ export class World {
       if (a.biker) this.bikeStep(a, t, dt);
       if (a.rocket) this.rocketStep(a, t);
       if (a.duty === 'float') this.floatStep(a, t);
+      if (a.duty === 'car') a.say = ['', 'Mars is next.', '', '', 'Zero emissions.', ''][Math.floor(t / 2400) % 6];
       if (a.duty === 'coder') a.say = ['Compiling the rocket...', '', 'Bug found.', '', 'Run #2: fixed?', ''][Math.floor(t / 2300) % 6];
       if (a.duty === 'brew') a.say = ['Brewing...', '', 'Needs more hops.', '', 'Cheers!', ''][Math.floor(t / 2300) % 6];
       if (a.duty === 'dome') a.say = ['Waste in. Fuel out.', '', '', 'Shield: 100%', '', ''][Math.floor(t / 2500) % 6];
