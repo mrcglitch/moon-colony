@@ -264,15 +264,15 @@ const STATIONS = {
   chef: { x: 204, step: -18 },
   comms: { x: 124, step: 16 },
   miner: { x: 404, step: 18, dy: 9 }, // starting spot only: miners roam between dig spots
-  build: { x: 524, step: 16 },
+  build: { x: 566, step: 16 },
   biker: { x: 300, step: 0, dy: 10 },
   dome: { x: 880, step: 0, dy: 13 },
   car: { x: 440, step: 0, dy: 16 },
-  coder: { x: 716, step: 0, dy: 15 },
-  brew: { x: 966, step: 0, dy: 13 },
+  coder: { x: 518, step: 0, dy: 15 },
+  brew: { x: 146, step: 0, dy: 16 },
   float: { x: 330, step: 0, dy: 0 },
   rocket: { x: 770, step: 0, dy: 15 },
-  grower: { x: 590, step: 0, dy: 13 },
+  grower: { x: 640, step: 0, dy: 13 },
   photo: { x: 62, step: 0, dy: 14 },
 };
 
@@ -1404,9 +1404,9 @@ export class World {
 
   // ---- Mir Shahbaz: floats above the base and measures the air and gravity ----
   floatStep(a, t) {
-    const u = t / 1000, x0 = L.DORM_X + 30, span = L.DORM_W - 60;
+    const u = t / 1000, x0 = L.DORM_X - 20, span = L.DORM_W + 40;
     a.x = x0 + span * (0.5 + 0.5 * Math.sin(u * 0.28));
-    a.y = this.dormTop - 34 + Math.sin(u * 1.3) * 3;
+    a.y = this.dormTop - 58 + Math.sin(u * 1.3) * 4;   // high over the roof
     a.dir = Math.cos(u * 0.28) > 0 ? 1 : -1; a.frame = 0;
     a.say = ['Air: fine.', '', 'Gravity: low.', '', 'Still floating.', ''][Math.floor(t / 2200) % 6];
   }
@@ -1669,7 +1669,7 @@ export class World {
       if (a.rocket) this.rocketStep(a, t);
       if (a.duty === 'float') this.floatStep(a, t);
       if (a.duty === 'car') a.say = ['', 'Mars is next.', '', '', 'Zero emissions.', ''][Math.floor(t / 2400) % 6];
-      if (a.duty === 'coder') a.say = ['Compiling the rocket...', '', 'Bug found.', '', 'Run #2: fixed?', ''][Math.floor(t / 2300) % 6];
+      if (a.duty === 'coder') a.say = ['Compiling...', '', 'Bug found.', '', 'Base online.', ''][Math.floor(t / 2300) % 6];
       if (a.duty === 'brew') a.say = ['Brewing...', '', 'Needs more hops.', '', 'Cheers!', ''][Math.floor(t / 2300) % 6];
       if (a.duty === 'dome') a.say = ['Waste in. Fuel out.', '', '', 'Shield: 100%', '', ''][Math.floor(t / 2500) % 6];
       if (a.roam && !a.off) a.y = G + 3 + Math.round(5 * (1 + Math.sin(t / 1500 + a.sw)));
